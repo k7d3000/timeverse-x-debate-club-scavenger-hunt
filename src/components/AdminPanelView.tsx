@@ -1,0 +1,463 @@
+import React, { useState } from 'react';
+import { EVENT_INFO } from '../data/huntConfig';
+import { isSupabaseConfigured } from '../lib/supabaseStore';
+import type { StationConfig, StationOverride, TeamRecord } from '../types/hunt';
+import { formatElapsed } from './ScavengerHuntView';
+import { QrCodeIcon, ShieldAdminIcon } from './Icons';
+
+interface AdminPanelViewProps {
+  teams: TeamRecord[];
+  stations: StationConfig[];
+  onTogglePrizeClaimed: (team: TeamRecord) => void;
+  onDeleteTeam: (teamId: string) => void;
+  onSaveStation: (override: StationOverride) => void;
+  onResetStations: () => void;
+  onResetDemoTeams: () => void;
+}
+
+export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
+  teams,
+  stations,
+  onTogglePrizeClaimed,
+  onDeleteTeam,
+  onSaveStation,
+  onResetStations,
+  onResetDemoTeams,
+}) => {
+  const [unlocked, setUnlocked] = useState(false);
+  const [pinInput, setPinInput] = useState('');
+  const [pinError, setPinError] = useState('');
+  const [activeTab, setActiveTab] = useState<'teams' | 'stations' | 'setup'>('teams');
+  const [passSearch, setPassSearch] = useState('');
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [draftStation, setDraftStation] = useState<StationOverride | null>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  const handleUnlock = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (pinInput.trim() === EVENT_INFO.adminPin) {
+      setUnlocked(true);
+      setPinError('');
+    } else {
+      setPinError(`Incorrect organizer PIN. (Default demo PIN is ${EVENT_INFO.adminPin})`);
+    }
+  };
+
+  const handleExportCsv = () => {
+    const headers = ['Rank', 'Squad', 'Handle', 'Score', 'Missions', 'Status', 'PassCode', 'PrizeClaimed'];
+    const rows = teams.map((t, i) => [
+      i + 1,
+      `"${t.name.replace(/"/g, '""')}"`,
+      `"${t.memberTag.replace(/"/g, '""')}"`,
+      t.score,
+      t.completedStations.length,
+      t.completedAt ? 'Finished' : 'Active',
+      t.verificationCode,
+      t.prizeClaimed ? 'Yes' : 'No',
+    ]);
+    const csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `timeverse-scavenger-results-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleCopyQrLink = (station: StationConfig) => {
+    const base = `${window.location.origin}${window.location.pathname}`;
+    const url = `${base}?code=${encodeURIComponent(station.passcode)}`;
+    navigator.clipboard?.writeText(url);
+    setCopiedId(station.id);
+    window.setTimeout(() => setCopiedId(null), 2000);
+  };
+
+  if (!unlocked) {
+    return (
+      <div className="tv-panel tv-panel-padded" style={{ maxWidth: 460, margin: '20px auto', textAlign: 'center' }}>
+        <div
+          className="hud-avatar"
+          style={{ margin: '0 auto 14px', width: 54, height: 54, borderColor: 'var(--future-color)', color: 'var(--future-color)' }}
+        >
+          <ShieldAdminIcon size={26} />
+        </div>
+        <div className="font-pixel" style={{ fontSize: '0.66rem', color: 'var(--future-color)' }}>
+          GUTECH DEBATE CLUB · ORGANIZER CONSOLE
+        </div>
+        <h2 className="font-display-slant" style={{ fontSize: '1.9rem', marginTop: 6 }}>
+          ADMIN ACCESS
+        </h2>
+        <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)', marginTop: 8, marginBottom: 18 }}>
+          Verify student Victory Passes, edit riddles &amp; booth passcodes live, and generate booth QR links.
+        </p>
+
+        <form onSubmit={handleUnlock} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <input
+            id="admin-pin-input"
+            type="password"
+            className="tv-input"
+            style={{ textAlign: 'center', letterSpacing: '0.3em', fontFamily: 'var(--font-mono)', fontSize: '1.1rem' }}
+            placeholder="ENTER PIN"
+            value={pinInput}
+            onChange={(e) => setPinInput(e.target.value)}
+          />
+          {pinError && <div className="feedback-banner error">{pinError}</div>}
+          <button type="submit" id="admin-unlock-btn" className="tv-btn tv-btn-future">
+            Unlock Organizer Panel
+          </button>
+          <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
+            Default event PIN: <code className="font-mono">{EVENT_INFO.adminPin}</code> (configurable via{' '}
+            <code className="font-mono">VITE_ADMIN_PIN</code>)
+          </div>
+        </form>
+      </div>
+    );
+  }
+
+  const finishers = teams.filter((t) => t.completedAt !== null);
+  const claimedCount = teams.filter((t) => t.prizeClaimed).length;
+  const avgScore = teams.length ? Math.round(teams.reduce((sum, t) => sum + t.score, 0) / teams.length) : 0;
+
+  const filteredTeams = teams.filter((t) => {
+    const q = passSearch.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      t.name.toLowerCase().includes(q) ||
+      t.verificationCode.toLowerCase().includes(q) ||
+      t.memberTag.toLowerCase().includes(q)
+    );
+  });
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+      {/* Metrics Strip */}
+      <div className="admin-metrics-grid">
+        <div className="admin-metric-card">
+          <div className="hud-stat-label">TOTAL SQUADS</div>
+          <div className="admin-metric-value">{teams.length}</div>
+        </div>
+        <div className="admin-metric-card">
+          <div className="hud-stat-label">FINISHERS</div>
+          <div className="admin-metric-value" style={{ color: 'var(--future-color)' }}>
+            {finishers.length}
+          </div>
+        </div>
+        <div className="admin-metric-card">
+          <div className="hud-stat-label">PRIZES CLAIMED</div>
+          <div className="admin-metric-value" style={{ color: 'var(--success)' }}>
+            {claimedCount}
+          </div>
+        </div>
+        <div className="admin-metric-card">
+          <div className="hud-stat-label">AVG SCORE</div>
+          <div className="admin-metric-value" style={{ color: 'var(--past-color)' }}>
+            {avgScore}
+          </div>
+        </div>
+      </div>
+
+      {/* Main Organizer Console Panel */}
+      <div className="tv-panel tv-panel-padded">
+        <div
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 12,
+            marginBottom: 20,
+          }}
+        >
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              className={`tv-btn tv-btn-sm ${activeTab === 'teams' ? 'tv-btn-present' : 'tv-btn-ghost'}`}
+              onClick={() => setActiveTab('teams')}
+            >
+              Squads &amp; Pass Verifier
+            </button>
+            <button
+              type="button"
+              id="admin-tab-stations"
+              className={`tv-btn tv-btn-sm ${activeTab === 'stations' ? 'tv-btn-past' : 'tv-btn-ghost'}`}
+              onClick={() => setActiveTab('stations')}
+            >
+              Edit Clues, Codes &amp; QR Links
+            </button>
+            <button
+              type="button"
+              className={`tv-btn tv-btn-sm ${activeTab === 'setup' ? 'tv-btn-future' : 'tv-btn-ghost'}`}
+              onClick={() => setActiveTab('setup')}
+            >
+              Supabase Cloud Setup
+            </button>
+          </div>
+
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <button type="button" className="tv-btn tv-btn-ghost tv-btn-sm" onClick={handleExportCsv}>
+              Export CSV ↓
+            </button>
+            <button type="button" className="tv-btn tv-btn-ghost tv-btn-sm" onClick={() => setUnlocked(false)}>
+              Lock Panel
+            </button>
+          </div>
+        </div>
+
+        {/* TAB 1: SQUADS & VICTORY PASS VERIFIER */}
+        {activeTab === 'teams' && (
+          <div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, justifyContent: 'space-between', marginBottom: 16 }}>
+              <input
+                type="search"
+                className="tv-input"
+                style={{ maxWidth: 420 }}
+                placeholder="Search pass code (TV-DC-...) or squad..."
+                value={passSearch}
+                onChange={(e) => setPassSearch(e.target.value)}
+              />
+              {!isSupabaseConfigured && (
+                <button type="button" className="tv-btn tv-btn-ghost tv-btn-sm" onClick={onResetDemoTeams}>
+                  Restore Sample Squads
+                </button>
+              )}
+            </div>
+
+            <div className="tv-table-wrap">
+              <table className="tv-table">
+                <thead>
+                  <tr>
+                    <th>SQUAD</th>
+                    <th>PASS CODE</th>
+                    <th>PROGRESS</th>
+                    <th>TIME</th>
+                    <th>PRIZE ACTION</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredTeams.map((team) => (
+                    <tr key={team.id}>
+                      <td>
+                        <strong>{team.name}</strong>
+                        {team.memberTag && (
+                          <div className="font-mono" style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                            {team.memberTag}
+                          </div>
+                        )}
+                      </td>
+                      <td className="font-mono" style={{ color: 'var(--present-bright)', fontWeight: 700 }}>
+                        {team.verificationCode}
+                      </td>
+                      <td className="font-mono">
+                        {team.completedStations.length}/{stations.length} · {team.score} pts
+                      </td>
+                      <td className="font-mono" style={{ color: 'var(--text-secondary)' }}>
+                        {formatElapsed((team.completedAt ?? Date.now()) - team.startedAt)}
+                      </td>
+                      <td>
+                        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                          <button
+                            type="button"
+                            className={`tv-btn tv-btn-sm ${team.prizeClaimed ? 'tv-btn-future' : 'tv-btn-ghost'}`}
+                            onClick={() => onTogglePrizeClaimed(team)}
+                          >
+                            {team.prizeClaimed ? 'Claimed ✓' : 'Mark Claimed'}
+                          </button>
+                          <button
+                            type="button"
+                            className="tv-btn tv-btn-ghost tv-btn-sm"
+                            style={{ color: 'var(--danger)', borderColor: 'rgba(251,113,133,0.3)' }}
+                            onClick={() => onDeleteTeam(team.id)}
+                          >
+                            Remove
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {/* TAB 2: LIVE STATION, PASSCODE & QR LINK EDITOR */}
+        {activeTab === 'stations' && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+              <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)' }}>
+                Changes update players in real time. Copy any station&apos;s QR link and turn it into a printed QR sticker for your GUtech booth!
+              </p>
+              <button type="button" className="tv-btn tv-btn-ghost tv-btn-sm" onClick={onResetStations}>
+                Reset All to Defaults
+              </button>
+            </div>
+
+            {stations.map((station) => {
+              const isEditing = editingId === station.id && draftStation;
+              return (
+                <div
+                  key={station.id}
+                  style={{
+                    padding: 18,
+                    borderRadius: 12,
+                    background: 'rgba(255,255,255,0.03)',
+                    border: '1px solid var(--border-subtle)',
+                  }}
+                >
+                  {isEditing ? (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
+                        <div>
+                          <label className="tv-field-label">STATION TITLE</label>
+                          <input
+                            className="tv-input"
+                            value={draftStation.title ?? ''}
+                            onChange={(e) => setDraftStation({ ...draftStation, title: e.target.value })}
+                          />
+                        </div>
+                        <div>
+                          <label className="tv-field-label">SECRET BOOTH CODE</label>
+                          <input
+                            className="tv-input font-mono"
+                            value={draftStation.passcode ?? ''}
+                            onChange={(e) =>
+                              setDraftStation({ ...draftStation, passcode: e.target.value.toUpperCase() })
+                            }
+                          />
+                        </div>
+                        <div>
+                          <label className="tv-field-label">POINTS</label>
+                          <input
+                            type="number"
+                            className="tv-input font-mono"
+                            value={draftStation.points ?? 200}
+                            onChange={(e) =>
+                              setDraftStation({ ...draftStation, points: Number(e.target.value) || 100 })
+                            }
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="tv-field-label">ZONE LOCATION LABEL</label>
+                        <input
+                          className="tv-input"
+                          value={draftStation.zoneLabel ?? ''}
+                          onChange={(e) => setDraftStation({ ...draftStation, zoneLabel: e.target.value })}
+                        />
+                      </div>
+
+                      <div>
+                        <label className="tv-field-label">CLUE / RIDDLE TEXT</label>
+                        <textarea
+                          className="tv-input"
+                          rows={3}
+                          value={draftStation.riddle ?? ''}
+                          onChange={(e) => setDraftStation({ ...draftStation, riddle: e.target.value })}
+                        />
+                      </div>
+
+                      <div style={{ display: 'flex', gap: 8 }}>
+                        <button
+                          type="button"
+                          className="tv-btn tv-btn-past tv-btn-sm"
+                          onClick={() => {
+                            onSaveStation(draftStation);
+                            setEditingId(null);
+                            setDraftStation(null);
+                          }}
+                        >
+                          Save Live Changes ✓
+                        </button>
+                        <button
+                          type="button"
+                          className="tv-btn tv-btn-ghost tv-btn-sm"
+                          onClick={() => {
+                            setEditingId(null);
+                            setDraftStation(null);
+                          }}
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+                      <div>
+                        <div className="font-pixel" style={{ fontSize: '0.6rem', color: 'var(--past-color)' }}>
+                          {station.era.toUpperCase()} · {station.kind === 'campus_code' ? 'BOOTH CODE' : 'MINI-GAME'} · +{station.points} PTS
+                        </div>
+                        <div style={{ fontWeight: 700, fontSize: '1.05rem', marginTop: 3 }}>{station.title}</div>
+                        <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', marginTop: 2 }}>
+                          {station.zoneLabel} · Code:{' '}
+                          <strong className="font-mono" style={{ color: 'var(--future-color)' }}>
+                            {station.passcode}
+                          </strong>
+                        </div>
+                      </div>
+
+                      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                        {station.kind === 'campus_code' && (
+                          <button
+                            type="button"
+                            className="tv-btn tv-btn-ghost tv-btn-sm"
+                            onClick={() => handleCopyQrLink(station)}
+                          >
+                            <QrCodeIcon size={15} />
+                            {copiedId === station.id ? 'QR Link Copied ✓' : 'Copy QR Link'}
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          className="tv-btn tv-btn-ghost tv-btn-sm"
+                          onClick={() => {
+                            setEditingId(station.id);
+                            setDraftStation({
+                              id: station.id,
+                              title: station.title,
+                              zoneLabel: station.zoneLabel,
+                              riddle: station.riddle,
+                              passcode: station.passcode,
+                              points: station.points,
+                              hints: station.hints,
+                            });
+                          }}
+                        >
+                          Edit Mission
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {/* TAB 3: SUPABASE MULTI-DEVICE CLOUD SETUP */}
+        {activeTab === 'setup' && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <div className="feedback-banner success">
+              Current Mode:{' '}
+              <strong>
+                {isSupabaseConfigured
+                  ? 'Connected to Supabase Realtime Cloud!'
+                  : 'Local Live Mode (ready out-of-the-box; add Supabase keys anytime for multi-phone cloud sync)'}
+              </strong>
+            </div>
+            <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
+              To turn on real-time multi-device sync across every GUtech student&apos;s phone:
+            </p>
+            <ol style={{ paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 8, fontSize: '0.88rem', color: 'var(--text-primary)' }}>
+              <li>Create a free project on <strong>supabase.com</strong>.</li>
+              <li>Open the Supabase SQL Editor and run the file <code className="font-mono">supabase/schema.sql</code> included in this repo.</li>
+              <li>Copy your Project URL &amp; Anon Key into <code className="font-mono">.env</code> (or Vercel/Netlify Environment Variables) as <code className="font-mono">VITE_SUPABASE_URL</code> and <code className="font-mono">VITE_SUPABASE_ANON_KEY</code>.</li>
+              <li>Set <code className="font-mono">VITE_ADMIN_PIN</code> to your Debate Club organizer PIN and deploy!</li>
+            </ol>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};

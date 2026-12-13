@@ -1,0 +1,295 @@
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { DEFAULT_STATIONS, SEEDED_DEMO_TEAMS } from '../data/huntConfig';
+import type { SquadEmblemId, StationConfig, StationOverride, TeamRecord } from '../types/hunt';
+
+const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
+const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
+
+export const isSupabaseConfigured = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
+
+let supabase: SupabaseClient | null = null;
+if (isSupabaseConfigured && SUPABASE_URL && SUPABASE_ANON_KEY) {
+  supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+}
+
+const TEAMS_STORAGE_KEY = 'timeverse_hunt_teams_v1';
+const ACTIVE_TEAM_STORAGE_KEY = 'timeverse_active_team_id_v1';
+const OVERRIDES_STORAGE_KEY = 'timeverse_station_overrides_v1';
+
+let syncChannel: BroadcastChannel | null = null;
+try {
+  if (typeof BroadcastChannel !== 'undefined') {
+    syncChannel = new BroadcastChannel('timeverse_hunt_sync');
+  }
+} catch {
+  syncChannel = null;
+}
+
+export function generateVerificationCode(): string {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let suffix = '';
+  for (let i = 0; i < 4; i++) {
+    suffix += chars[Math.floor(Math.random() * chars.length)];
+  }
+  return `TV-DC-${suffix}`;
+}
+
+export function generateTeamId(): string {
+  if (typeof crypto !== 'undefined' && crypto.randomUUID) {
+    return crypto.randomUUID();
+  }
+  return `team-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+/** Merge default stations with organizer overrides */
+export function mergeStations(overrides: Record<string, StationOverride>): StationConfig[] {
+  return DEFAULT_STATIONS.map((station) => {
+    const ov = overrides[station.id];
+    if (!ov) return station;
+    return {
+      ...station,
+      title: ov.title ?? station.title,
+      zoneLabel: ov.zoneLabel ?? station.zoneLabel,
+      riddle: ov.riddle ?? station.riddle,
+      passcode: ov.passcode ?? station.passcode,
+      points: ov.points ?? station.points,
+      hints: ov.hints ?? station.hints,
+    };
+  });
+}
+
+/** Sort leaderboard: most stations solved -> highest score -> fastest finish/elapsed time */
+export function sortTeamsForLeaderboard(teams: TeamRecord[]): TeamRecord[] {
+  return [...teams].sort((a, b) => {
+    const solvedDiff = b.completedStations.length - a.completedStations.length;
+    if (solvedDiff !== 0) return solvedDiff;
+
+    const scoreDiff = b.score - a.score;
+    if (scoreDiff !== 0) return scoreDiff;
+
+    const aFinished = a.completedAt !== null;
+    const bFinished = b.completedAt !== null;
+    if (aFinished && !bFinished) return -1;
+    if (!aFinished && bFinished) return 1;
+
+    if (aFinished && bFinished && a.completedAt && b.completedAt) {
+      return a.completedAt - a.startedAt - (b.completedAt - b.startedAt);
+    }
+    return a.startedAt - b.startedAt;
+  });
+}
+
+// ---------- Local fallback helpers ----------
+function readLocalTeams(): TeamRecord[] {
+  try {
+    const raw = localStorage.getItem(TEAMS_STORAGE_KEY);
+    if (!raw) {
+      localStorage.setItem(TEAMS_STORAGE_KEY, JSON.stringify(SEEDED_DEMO_TEAMS));
+      return SEEDED_DEMO_TEAMS;
+    }
+    return JSON.parse(raw) as TeamRecord[];
+  } catch {
+    return SEEDED_DEMO_TEAMS;
+  }
+}
+
+function writeLocalTeams(teams: TeamRecord[]) {
+  try {
+    localStorage.setItem(TEAMS_STORAGE_KEY, JSON.stringify(teams));
+    syncChannel?.postMessage({ type: 'teams_updated' });
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+function readLocalOverrides(): Record<string, StationOverride> {
+  try {
+    const raw = localStorage.getItem(OVERRIDES_STORAGE_KEY);
+    return raw ? (JSON.parse(raw) as Record<string, StationOverride>) : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeLocalOverrides(overrides: Record<string, StationOverride>) {
+  try {
+    localStorage.setItem(OVERRIDES_STORAGE_KEY, JSON.stringify(overrides));
+    syncChannel?.postMessage({ type: 'overrides_updated' });
+  } catch {
+    // ignore
+  }
+}
+
+export function getStoredActiveTeamId(): string | null {
+  try {
+    return localStorage.getItem(ACTIVE_TEAM_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function setStoredActiveTeamId(id: string | null) {
+  try {
+    if (id) localStorage.setItem(ACTIVE_TEAM_STORAGE_KEY, id);
+    else localStorage.removeItem(ACTIVE_TEAM_STORAGE_KEY);
+  } catch {
+    // ignore
+  }
+}
+
+// ---------- Supabase Row Mapping ----------
+interface SupabaseTeamRow {
+  id: string;
+  name: string;
+  member_tag: string;
+  emblem: SquadEmblemId;
+  started_at: number;
+  completed_at: number | null;
+  completed_stations: string[];
+  hints_used: Record<string, number>;
+  score: number;
+  verification_code: string;
+  prize_claimed: boolean;
+}
+
+function fromSupabaseTeam(row: SupabaseTeamRow): TeamRecord {
+  return {
+    id: row.id,
+    name: row.name,
+    memberTag: row.member_tag || '',
+    emblem: row.emblem || 'hourglass',
+    startedAt: Number(row.started_at),
+    completedAt: row.completed_at ? Number(row.completed_at) : null,
+    completedStations: Array.isArray(row.completed_stations) ? row.completed_stations : [],
+    hintsUsed: row.hints_used && typeof row.hints_used === 'object' ? row.hints_used : {},
+    score: Number(row.score) || 0,
+    verificationCode: row.verification_code,
+    prizeClaimed: Boolean(row.prize_claimed),
+  };
+}
+
+function toSupabaseTeam(team: TeamRecord): SupabaseTeamRow {
+  return {
+    id: team.id,
+    name: team.name,
+    member_tag: team.memberTag,
+    emblem: team.emblem,
+    started_at: team.startedAt,
+    completed_at: team.completedAt,
+    completed_stations: team.completedStations,
+    hints_used: team.hintsUsed,
+    score: team.score,
+    verification_code: team.verificationCode,
+    prize_claimed: team.prizeClaimed,
+  };
+}
+
+// ---------- Public Store API ----------
+export async function fetchTeams(): Promise<TeamRecord[]> {
+  if (supabase) {
+    const { data, error } = await supabase.from('teams').select('*');
+    if (!error && data) {
+      return sortTeamsForLeaderboard((data as SupabaseTeamRow[]).map(fromSupabaseTeam));
+    }
+  }
+  return sortTeamsForLeaderboard(readLocalTeams());
+}
+
+export async function upsertTeam(team: TeamRecord): Promise<TeamRecord> {
+  if (supabase) {
+    const { error } = await supabase.from('teams').upsert(toSupabaseTeam(team));
+    if (!error) return team;
+  }
+  const existing = readLocalTeams();
+  const idx = existing.findIndex((t) => t.id === team.id);
+  const next = idx >= 0 ? existing.map((t) => (t.id === team.id ? team : t)) : [...existing, team];
+  writeLocalTeams(next);
+  return team;
+}
+
+export async function deleteTeam(teamId: string): Promise<void> {
+  if (supabase) {
+    const { error } = await supabase.from('teams').delete().eq('id', teamId);
+    if (!error) return;
+  }
+  const next = readLocalTeams().filter((t) => t.id !== teamId);
+  writeLocalTeams(next);
+}
+
+export async function resetDemoTeams(): Promise<TeamRecord[]> {
+  if (supabase) {
+    return fetchTeams();
+  }
+  writeLocalTeams(SEEDED_DEMO_TEAMS);
+  return sortTeamsForLeaderboard(SEEDED_DEMO_TEAMS);
+}
+
+export async function fetchStationOverrides(): Promise<Record<string, StationOverride>> {
+  if (supabase) {
+    const { data, error } = await supabase.from('station_overrides').select('*');
+    if (!error && data) {
+      const map: Record<string, StationOverride> = {};
+      for (const row of data as Array<{ id: string; payload: StationOverride }>) {
+        map[row.id] = { ...row.payload, id: row.id };
+      }
+      return map;
+    }
+  }
+  return readLocalOverrides();
+}
+
+export async function saveStationOverride(override: StationOverride): Promise<void> {
+  if (supabase) {
+    const { error } = await supabase
+      .from('station_overrides')
+      .upsert({ id: override.id, payload: override });
+    if (!error) return;
+  }
+  const current = readLocalOverrides();
+  writeLocalOverrides({ ...current, [override.id]: override });
+}
+
+export async function resetAllStationOverrides(): Promise<void> {
+  if (supabase) {
+    await supabase.from('station_overrides').delete().neq('id', '');
+    return;
+  }
+  writeLocalOverrides({});
+}
+
+export function subscribeToLiveUpdates(onChange: () => void): () => void {
+  const cleanups: Array<() => void> = [];
+
+  if (supabase) {
+    const channel = supabase
+      .channel('timeverse-live-hunt')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'teams' }, () => onChange())
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'station_overrides' },
+        () => onChange()
+      )
+      .subscribe();
+    cleanups.push(() => {
+      supabase?.removeChannel(channel);
+    });
+  }
+
+  if (syncChannel) {
+    const handler = () => onChange();
+    syncChannel.addEventListener('message', handler);
+    cleanups.push(() => syncChannel.removeEventListener('message', handler));
+  }
+
+  const storageHandler = (e: StorageEvent) => {
+    if (e.key === TEAMS_STORAGE_KEY || e.key === OVERRIDES_STORAGE_KEY) {
+      onChange();
+    }
+  };
+  window.addEventListener('storage', storageHandler);
+  cleanups.push(() => window.removeEventListener('storage', storageHandler));
+
+  return () => {
+    cleanups.forEach((fn) => fn());
+  };
+}
