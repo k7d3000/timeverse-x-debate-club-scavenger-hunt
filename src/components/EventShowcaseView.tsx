@@ -154,7 +154,7 @@ export const EventShowcaseView: React.FC<EventShowcaseViewProps> = ({ onJumpToEr
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 24, marginBottom: 28, alignItems: 'center' }}>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 14, flexWrap: 'wrap' }}>
-              <TimeVerseLogo width={150} compact />
+              <TimeVerseLogo width={168} animated />
               <div className="tv-brand-divider" style={{ display: 'block' }} />
               <SquadUpLockup />
             </div>

@@ -1,135 +1,238 @@
-import React from 'react';
+import React, { useId } from 'react';
 
 interface IconProps {
   size?: number;
   className?: string;
 }
 
+interface TimeVerseLogoProps {
+  width?: number;
+  compact?: boolean;
+  animated?: boolean;
+  className?: string;
+}
+
 /**
- * Custom vector recreation of the official TIMEVERSE emblem:
- * Pixel hourglass + intersecting white orbital rings + 4-point sparkles
- * + hollow slanted "TIME" + pink-to-gold gradient "VERSE".
+ * Faithful vector recreation of the official TIMEVERSE emblem (Posters 1, 4, 5):
+ * - Tapered comet-style intersecting white orbital swooshes + orbit planet dot
+ * - Wide extended slanted hollow white "TIME" beside crisp white pixel-art hourglass
+ * - Bold extended slanted pink -> coral -> gold gradient "VERSE"
+ * - Curved 4-point starbursts (top-middle, big lower-right, medium lower-left)
+ * - Optional smooth star twinkle, orbiting spark, and falling hourglass sand animations
  */
-export const TimeVerseLogo: React.FC<{ width?: number; compact?: boolean }> = ({
-  width = 165,
+export const TimeVerseLogo: React.FC<TimeVerseLogoProps> = ({
+  width = 220,
   compact = false,
-}) => (
-  <svg
-    width={width}
-    viewBox="0 0 260 116"
-    fill="none"
-    xmlns="http://www.w3.org/2000/svg"
-    aria-label="TIMEVERSE Logo"
-    style={{ display: 'block', height: 'auto', flexShrink: 0 }}
-  >
-    <defs>
-      <linearGradient id="tvVerseGrad" x1="20" y1="68" x2="195" y2="68" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stopColor="#ff7eb6" />
-        <stop offset="52%" stopColor="#f5a57a" />
-        <stop offset="100%" stopColor="#f5dc63" />
-      </linearGradient>
-      <filter id="tvLogoGlow" x="-20%" y="-20%" width="140%" height="140%">
-        <feGaussianBlur stdDeviation="2.5" result="blur" />
-        <feMerge>
-          <feMergeNode in="blur" />
-          <feMergeNode in="SourceGraphic" />
-        </feMerge>
-      </filter>
-    </defs>
+  animated = false,
+  className = '',
+}) => {
+  const uid = useId().replace(/:/g, '');
+  const gradId = `tvVerseGrad_${uid}`;
+  const grainId = `tvVerseGrain_${uid}`;
+  const glowId = `tvLogoGlow_${uid}`;
 
-    {/* Orbit Ellipse 1 */}
-    <ellipse
-      cx="126"
-      cy="58"
-      rx="92"
-      ry="24"
-      transform="rotate(-14 126 58)"
-      stroke="#FFFFFF"
-      strokeWidth="3.2"
-      strokeOpacity="0.92"
-    />
-    {/* Orbit Ellipse 2 */}
-    <ellipse
-      cx="116"
-      cy="60"
-      rx="72"
-      ry="22"
-      transform="rotate(34 116 60)"
-      stroke="#FFFFFF"
-      strokeWidth="2.8"
-      strokeOpacity="0.88"
-    />
-
-    {/* Pixel Hourglass */}
-    <g transform="translate(172, 12)">
-      <rect x="0" y="0" width="28" height="4" fill="#FFFFFF" />
-      <rect x="3" y="4" width="3" height="10" fill="#FFFFFF" />
-      <rect x="22" y="4" width="3" height="10" fill="#FFFFFF" />
-      <rect x="6" y="14" width="4" height="4" fill="#FFFFFF" />
-      <rect x="18" y="14" width="4" height="4" fill="#FFFFFF" />
-      <rect x="10" y="18" width="8" height="4" fill="#FFFFFF" />
-      <rect x="6" y="22" width="4" height="4" fill="#FFFFFF" />
-      <rect x="18" y="22" width="4" height="4" fill="#FFFFFF" />
-      <rect x="3" y="26" width="3" height="10" fill="#FFFFFF" />
-      <rect x="22" y="26" width="3" height="10" fill="#FFFFFF" />
-      {/* Sand pixels */}
-      <rect x="8" y="9" width="12" height="4" fill="#f5c563" />
-      <rect x="12" y="21" width="3" height="4" fill="#f5c563" />
-      <rect x="7" y="31" width="14" height="5" fill="#FFFFFF" />
-      <rect x="0" y="36" width="28" height="4" fill="#FFFFFF" />
-    </g>
-
-    {/* TIME (Hollow italic display) */}
-    <text
-      x="32"
-      y="54"
-      fill="#0d0b1f"
-      stroke="#FFFFFF"
-      strokeWidth="2.1"
-      fontFamily="Chakra Petch, sans-serif"
-      fontWeight="700"
-      fontStyle="italic"
-      fontSize="31"
-      letterSpacing="3"
+  return (
+    <svg
+      width={width}
+      viewBox="0 0 320 176"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-label="TIMEVERSE Logo"
+      className={`tv-logo-svg ${animated ? 'tv-logo-animated' : ''} ${className}`}
+      style={{ display: 'block', maxWidth: '100%', height: 'auto', flexShrink: 0, overflow: 'visible' }}
     >
-      TIME
-    </text>
+      <defs>
+        <linearGradient id={gradId} x1="18" y1="92" x2="236" y2="92" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#ff64a8" />
+          <stop offset="34%" stopColor="#ef899a" />
+          <stop offset="68%" stopColor="#f3b67a" />
+          <stop offset="100%" stopColor="#f5de5f" />
+        </linearGradient>
 
-    {/* VERSE (Pink-to-Gold gradient italic display) */}
-    <text
-      x="18"
-      y="82"
-      fill="url(#tvVerseGrad)"
-      fontFamily="Chakra Petch, sans-serif"
-      fontWeight="700"
-      fontStyle="italic"
-      fontSize="36"
-      letterSpacing="2.5"
-      filter="url(#tvLogoGlow)"
-    >
-      VERSE
-    </text>
+        {/* Subtle retro halftone grain over VERSE matching Poster 5 */}
+        <pattern id={grainId} width="4" height="4" patternUnits="userSpaceOnUse">
+          <circle cx="1.2" cy="1.2" r="0.65" fill="rgba(255,255,255,0.22)" />
+          <circle cx="3.2" cy="3.1" r="0.55" fill="rgba(24,14,42,0.16)" />
+        </pattern>
 
-    {/* 4-Point Sparkles */}
-    {!compact && (
-      <>
+        <filter id={glowId} x="-25%" y="-25%" width="150%" height="150%">
+          <feGaussianBlur stdDeviation="2.6" result="blur" />
+          <feMerge>
+            <feMergeNode in="blur" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+      </defs>
+
+      {/* Ambient animated halo stars around hero logo */}
+      {animated && !compact && (
+        <g className="tv-logo-halo-stars" aria-hidden="true">
+          <path
+            className="tv-star-twinkle tv-star-delay-1"
+            d="M286 24 L288.2 31.8 L296 34 L288.2 36.2 L286 44 L283.8 36.2 L276 34 L283.8 31.8 Z"
+            fill="#ffffff"
+          />
+          <path
+            className="tv-star-twinkle tv-star-delay-2"
+            d="M42 152 L43.8 158.2 L50 160 L43.8 161.8 L42 168 L40.2 161.8 L34 160 L40.2 158.2 Z"
+            fill="#f5c563"
+          />
+          <path
+            className="tv-star-twinkle tv-star-delay-3"
+            d="M276 138 L277.6 143.4 L283 145 L277.6 146.6 L276 152 L274.4 146.6 L269 145 L274.4 143.4 Z"
+            fill="#5ce1e6"
+          />
+          <path
+            className="tv-star-twinkle tv-star-delay-4"
+            d="M120 10 L121.4 14.6 L126 16 L121.4 17.4 L120 22 L118.6 17.4 L114 16 L118.6 14.6 Z"
+            fill="#ff7eb6"
+          />
+        </g>
+      )}
+
+      {/* BACK LAYER: Tapered Swoosh 1 (top-left bold arc -> bottom-right bold arc) */}
+      <g className={animated ? 'tv-orbit-pulse' : ''}>
         <path
-          d="M140 82 L143 93 L154 96 L143 99 L140 110 L137 99 L126 96 L137 93 Z"
+          d="M126 42 C82 14, 52 10, 48 22 C44 36, 74 72, 134 114 C194 156, 240 168, 250 156 C258 145, 232 108, 178 70"
+          stroke="#FFFFFF"
+          strokeWidth="2.1"
+          strokeLinecap="round"
+          opacity="0.92"
+        />
+        {/* Thick tapered outer comet arcs on Swoosh 1 */}
+        <path
+          d="M116 36 C78 13, 52 10, 48 22 C45 31, 61 52, 92 78 C66 51, 55 33, 59 26 C63 19, 86 24, 118 41 Z"
           fill="#FFFFFF"
         />
         <path
-          d="M118 96 L120 102 L126 104 L120 106 L118 112 L116 106 L110 104 L116 102 Z"
+          d="M204 102 C237 132, 254 150, 248 158 C240 168, 208 156, 174 134 C205 150, 230 154, 235 147 C240 140, 224 120, 198 98 Z"
           fill="#FFFFFF"
-          opacity="0.88"
+        />
+
+        {/* Tapered Swoosh 2 (bottom-left bold arc -> far right bold arc) */}
+        <path
+          d="M98 102 C54 112, 42 121, 48 126 C58 133, 128 118, 206 94 C272 73, 306 58, 300 52 C292 45, 246 53, 196 66"
+          stroke="#FFFFFF"
+          strokeWidth="2.1"
+          strokeLinecap="round"
+          opacity="0.92"
+        />
+        {/* Thick tapered outer comet arcs on Swoosh 2 */}
+        <path
+          d="M104 115 C64 125, 44 128, 45 122 C46 116, 63 108, 92 100 C69 109, 57 115, 58 119 C60 123, 76 121, 106 113 Z"
+          fill="#FFFFFF"
         />
         <path
-          d="M84 18 L86 24 L92 26 L86 28 L84 34 L82 28 L76 26 L82 24 Z"
-          fill="#f5c563"
+          d="M238 56 C276 48, 300 47, 302 53 C304 59, 282 70, 244 83 C275 69, 290 59, 288 55 C285 51, 266 52, 236 58 Z"
+          fill="#FFFFFF"
         />
-      </>
-    )}
-  </svg>
-);
+
+        {/* Orbit planet dot right next to E (Poster 5 detail) */}
+        <circle cx="239" cy="84" r="3.4" fill="#FFFFFF" />
+      </g>
+
+      {/* PIXEL HOURGLASS (Crisp white pixel-art right above E, matching Posters 1, 4, 5) */}
+      <g transform="translate(194, 15)">
+        {/* Top & bottom caps */}
+        <rect x="0" y="0" width="38" height="4.5" fill="#FFFFFF" />
+        <rect x="0" y="51.5" width="38" height="4.5" fill="#FFFFFF" />
+        {/* Left & right vertical walls */}
+        <rect x="3" y="4.5" width="3.5" height="12" fill="#FFFFFF" />
+        <rect x="31.5" y="4.5" width="3.5" height="12" fill="#FFFFFF" />
+        <rect x="3" y="39.5" width="3.5" height="12" fill="#FFFFFF" />
+        <rect x="31.5" y="39.5" width="3.5" height="12" fill="#FFFFFF" />
+        {/* Tapered pixel waist */}
+        <rect x="6.5" y="16.5" width="3.5" height="4" fill="#FFFFFF" />
+        <rect x="28" y="16.5" width="3.5" height="4" fill="#FFFFFF" />
+        <rect x="10" y="20.5" width="3.5" height="4" fill="#FFFFFF" />
+        <rect x="24.5" y="20.5" width="3.5" height="4" fill="#FFFFFF" />
+        <rect x="13.5" y="24.5" width="11" height="7" fill="#FFFFFF" />
+        <rect x="16" y="26.5" width="6" height="3" fill="#0d0b1f" />
+        <rect x="10" y="31.5" width="3.5" height="4" fill="#FFFFFF" />
+        <rect x="24.5" y="31.5" width="3.5" height="4" fill="#FFFFFF" />
+        <rect x="6.5" y="35.5" width="3.5" height="4" fill="#FFFFFF" />
+        <rect x="28" y="35.5" width="3.5" height="4" fill="#FFFFFF" />
+        {/* Top sand pyramid */}
+        <rect x="10" y="12.5" width="18" height="3.5" fill="#FFFFFF" />
+        <rect x="13.5" y="16" width="11" height="3.5" fill="#FFFFFF" />
+        <rect x="17" y="19.5" width="4" height="3" fill="#FFFFFF" />
+        {/* Falling pixel grains */}
+        <rect className={animated ? 'tv-sand-fall-1' : ''} x="17.8" y="27" width="2.4" height="2.4" fill="#f5c563" />
+        <rect className={animated ? 'tv-sand-fall-2' : ''} x="17.8" y="34" width="2.4" height="2.4" fill="#FFFFFF" />
+        {/* Bottom sand pyramid */}
+        <rect x="15" y="39" width="8" height="3.5" fill="#FFFFFF" />
+        <rect x="11.5" y="42.5" width="15" height="3.5" fill="#FFFFFF" />
+        <rect x="8" y="46" width="22" height="5.5" fill="#FFFFFF" />
+      </g>
+
+      {/* "TIME" — Wide extended heavily slanted hollow outlined display letters */}
+      <g transform="translate(36, 72) skewX(-16) scale(1.26, 0.92)">
+        <text
+          x="0"
+          y="0"
+          fill="#110e24"
+          stroke="#FFFFFF"
+          strokeWidth="2.3"
+          strokeLinejoin="round"
+          fontFamily="Orbitron, Chakra Petch, sans-serif"
+          fontWeight="900"
+          fontSize="31"
+          letterSpacing="3.5"
+        >
+          TIME
+        </text>
+      </g>
+
+      {/* "VERSE" — Massive wide extended slanted Pink -> Coral -> Gold display letters */}
+      <g transform="translate(18, 108) skewX(-16) scale(1.24, 0.96)" filter={`url(#${glowId})`}>
+        <text
+          x="0"
+          y="0"
+          fill={`url(#${gradId})`}
+          fontFamily="Orbitron, Chakra Petch, sans-serif"
+          fontWeight="900"
+          fontSize="37"
+          letterSpacing="2.2"
+        >
+          VERSE
+        </text>
+        <text
+          x="0"
+          y="0"
+          fill={`url(#${grainId})`}
+          fontFamily="Orbitron, Chakra Petch, sans-serif"
+          fontWeight="900"
+          fontSize="37"
+          letterSpacing="2.2"
+        >
+          VERSE
+        </text>
+      </g>
+
+      {/* ICONIC CURVED 4-POINT STARBURSTS (always visible so navbar & hero match Poster 5!) */}
+      {/* Top star resting on TIME */}
+      <path
+        className={animated ? 'tv-star-twinkle tv-star-delay-2' : ''}
+        d="M125 27 Q126.5 41 140 42.5 Q126.5 44 125 58 Q123.5 44 110 42.5 Q123.5 41 125 27 Z"
+        fill="#FFFFFF"
+      />
+
+      {/* Big curved 4-point starburst below VERSE */}
+      <path
+        className={animated ? 'tv-star-twinkle tv-star-big' : ''}
+        d="M174 102 Q177.5 129 205 132.5 Q177.5 136 174 164 Q170.5 136 143 132.5 Q170.5 129 174 102 Z"
+        fill="#FFFFFF"
+      />
+
+      {/* Medium curved 4-point starburst to bottom-left of big star */}
+      <path
+        className={animated ? 'tv-star-twinkle tv-star-delay-1' : ''}
+        d="M144 134 Q146 147 159 149 Q146 151 144 164 Q142 151 129 149 Q142 147 144 134 Z"
+        fill="#FFFFFF"
+      />
+    </svg>
+  );
+};
 
 /**
  * Compact "POWERED BY SQUAD UP" typographic lockup matching posters 4–11

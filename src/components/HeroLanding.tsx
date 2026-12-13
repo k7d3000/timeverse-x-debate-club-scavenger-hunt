@@ -8,6 +8,8 @@ import {
   GamepadIcon,
   HeadphonesIcon,
   SquadEmblemIcon,
+  SquadUpLockup,
+  TimeVerseLogo,
   VinylIcon,
   VRHeadsetIcon,
 } from './Icons';
@@ -71,7 +73,7 @@ export const HeroLanding: React.FC<HeroLandingProps> = ({
 
   return (
     <section className="hero-shell">
-      {/* Main Poster Hero Card (Poster 1 + 6 inspiration) */}
+      {/* Main Poster Hero Card (Poster 1, 4, 5 & 6 inspiration) */}
       <div className="hero-banner-card">
         <div className="hero-top-meta">
           <div className="hero-eyebrow">
@@ -80,6 +82,41 @@ export const HeroLanding: React.FC<HeroLandingProps> = ({
           <div className="hero-countdown-chip" aria-live="polite">
             <strong>{countdown.status}</strong>
             <span style={{ opacity: 0.72 }}>{countdown.detail}</span>
+          </div>
+        </div>
+
+        {/* Centerpiece Animated TIMEVERSE Logo Stage (Poster 5 Homage) */}
+        <div className="hero-logo-stage" aria-label="TIMEVERSE Powered by Squad Up">
+          {/* Dotted animated cosmic orbit ring behind logo */}
+          <svg className="hero-stage-orbit" viewBox="0 0 760 210" fill="none" aria-hidden="true">
+            <ellipse
+              cx="380"
+              cy="108"
+              rx="340"
+              ry="72"
+              transform="rotate(-7 380 108)"
+              stroke="rgba(255,255,255,0.2)"
+              strokeWidth="1.4"
+              strokeDasharray="3 7"
+              className="hero-dotted-orbit-path"
+            />
+          </svg>
+
+          {/* Floating ambient 4-point sparkles */}
+          <span className="hero-ambient-star star-a" aria-hidden="true">✦</span>
+          <span className="hero-ambient-star star-b" aria-hidden="true">✦</span>
+          <span className="hero-ambient-star star-c" aria-hidden="true">✦</span>
+          <span className="hero-ambient-star star-d" aria-hidden="true">✦</span>
+
+          <div className="hero-logo-lockup">
+            <div className="hero-logo-float">
+              <TimeVerseLogo width={290} animated />
+            </div>
+            <div className="hero-logo-divider" aria-hidden="true" />
+            <div className="hero-squadup-wrap">
+              <SquadUpLockup scale={1.2} />
+              <div className="hero-stage-journey">A JOURNEY THROUGH TIME</div>
+            </div>
           </div>
         </div>
 
@@ -183,7 +220,10 @@ export const HeroLanding: React.FC<HeroLandingProps> = ({
                       Register Your Squad
                     </h2>
                   </div>
-                  <span className="font-pixel" style={{ fontSize: '0.6rem', color: 'var(--past-color)' }}>
+                  <span
+                    className="font-pixel"
+                    style={{ fontSize: '0.6rem', color: 'var(--past-color)', whiteSpace: 'nowrap', flexShrink: 0 }}
+                  >
                     6 MISSIONS
                   </span>
                 </div>

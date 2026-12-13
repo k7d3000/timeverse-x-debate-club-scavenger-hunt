@@ -231,32 +231,26 @@ export function App() {
       {/* Sticky Top Navigation Bar */}
       <header className="tv-navbar">
         <div className="tv-navbar-inner">
-          <div
+          <button
+            type="button"
+            id="brand-home-btn"
             className="tv-brand-cluster"
             onClick={() => {
               setView('hunt');
               setShowLandingHero(true);
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
-            role="button"
-            tabIndex={0}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                setView('hunt');
-                setShowLandingHero(true);
-              }
-            }}
           >
-            <TimeVerseLogo width={118} compact />
+            <TimeVerseLogo width={104} compact animated className="tv-nav-logo" />
             <div className="tv-brand-divider" />
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <SquadUpLockup scale={0.78} />
+            <div className="tv-brand-partners">
+              <SquadUpLockup scale={0.76} />
               <span className="tv-debate-micro-tag">
                 <DebateClubIcon size={13} />
                 Debate Club Original
               </span>
             </div>
-          </div>
+          </button>
 
           <nav className="tv-nav-links" aria-label="Primary navigation">
             <button
@@ -307,7 +301,7 @@ export function App() {
                   setShowLandingHero(false);
                 }}
               >
-                <span>{activeTeam.name}</span>
+                <span className="tv-team-hud-name">{activeTeam.name}</span>
                 <span className="font-mono" style={{ color: 'var(--past-color)' }}>
                   {activeTeam.score}p
                 </span>

@@ -65,7 +65,7 @@ export const CRTIntro: React.FC<CRTIntroProps> = ({ onEnter }) => {
               </div>
 
               <div className="crt-center-stage">
-                <TimeVerseLogo width={215} />
+                <TimeVerseLogo width={225} animated />
                 <div className="crt-tagline">{activeChannel.sub}</div>
                 <div className="crt-debate-credit">
                   {EVENT_INFO.debateCredit.toUpperCase()}
