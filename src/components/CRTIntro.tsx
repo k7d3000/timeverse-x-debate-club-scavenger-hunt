@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { EVENT_INFO } from '../data/huntConfig';
-import { TimeVerseLogo } from './Icons';
+import { DebateClubIcon, TimeVerseLogo } from './Icons';
 
 interface CRTIntroProps {
   onEnter: () => void;
@@ -67,8 +67,12 @@ export const CRTIntro: React.FC<CRTIntroProps> = ({ onEnter }) => {
               <div className="crt-center-stage">
                 <TimeVerseLogo width={225} animated />
                 <div className="crt-tagline">{activeChannel.sub}</div>
-                <div className="crt-debate-credit">
-                  {EVENT_INFO.debateCredit.toUpperCase()}
+                <div
+                  className="crt-debate-credit"
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}
+                >
+                  <DebateClubIcon size={20} />
+                  <span>{EVENT_INFO.debateCredit.toUpperCase()}</span>
                 </div>
               </div>
 

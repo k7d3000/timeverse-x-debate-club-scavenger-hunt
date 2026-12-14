@@ -2526,6 +2526,138 @@ a {
 }
 
 /* ==========================================================================
+   PROMINENT DEBATE CLUB LOGO CREST & HERO ATTRIBUTION BANNER
+   ========================================================================== */
+
+.debate-club-logo-img {
+  box-shadow: 0 0 14px rgba(255, 126, 182, 0.36), 0 2px 8px rgba(0, 0, 0, 0.45);
+  border: 1.5px solid rgba(254, 241, 219, 0.72);
+}
+
+.tv-debate-top-crest {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  flex-shrink: 0;
+}
+
+.tv-debate-top-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.1;
+  text-align: left;
+}
+
+.tv-debate-top-kicker {
+  font-family: var(--font-pixel);
+  font-size: 0.48rem;
+  letter-spacing: 0.14em;
+  color: var(--past-color);
+}
+
+.tv-debate-top-name {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.92rem;
+  letter-spacing: 0.04em;
+  color: #ffffff;
+}
+
+.debate-club-hero-banner {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 13px 20px;
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(ellipse 60% 100% at 0% 50%, rgba(200, 82, 125, 0.24), transparent 65%),
+    radial-gradient(ellipse 60% 100% at 100% 50%, rgba(73, 94, 146, 0.28), transparent 65%),
+    rgba(19, 17, 41, 0.92);
+  border: 1.5px solid rgba(254, 241, 219, 0.24);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45), 0 0 32px rgba(255, 126, 182, 0.16);
+}
+
+.debate-hero-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.debate-hero-pill {
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  background: rgba(245, 197, 99, 0.12);
+  border: 1px solid rgba(245, 197, 99, 0.42);
+  font-size: 0.6rem;
+  color: var(--past-cream);
+  white-space: nowrap;
+}
+
+/* ==========================================================================
+   DIFFICULTY TIERS & PER-MISSION TIME-DECAY BAR
+   ========================================================================== */
+
+.difficulty-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 9px;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-pixel);
+  font-size: 0.54rem;
+  letter-spacing: 0.12em;
+}
+
+.difficulty-badge.diff-standard {
+  background: rgba(92, 225, 230, 0.14);
+  border: 1px solid rgba(92, 225, 230, 0.38);
+  color: var(--future-bright);
+}
+
+.difficulty-badge.diff-hard {
+  background: rgba(245, 197, 99, 0.16);
+  border: 1px solid rgba(245, 197, 99, 0.45);
+  color: var(--past-color);
+}
+
+.difficulty-badge.diff-nightmare {
+  background: rgba(251, 113, 133, 0.2);
+  border: 1px solid rgba(251, 113, 133, 0.62);
+  color: #fecdd3;
+  box-shadow: 0 0 14px rgba(251, 113, 133, 0.35);
+}
+
+.station-card.nightmare-card {
+  border-color: rgba(251, 113, 133, 0.42);
+  background:
+    radial-gradient(circle at 90% 5%, rgba(251, 113, 133, 0.14), transparent 55%),
+    rgba(11, 10, 26, 0.9);
+  box-shadow: 0 0 32px rgba(251, 113, 133, 0.12);
+}
+
+.mission-decay-bar {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.decay-live-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.84rem;
+}
+
+.mission-briefing-lock {
+  padding: 16px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px dashed rgba(255, 255, 255, 0.18);
+  text-align: center;
+}
+
+/* ==========================================================================
    RESPONSIVE BREAKPOINTS (Tablet + Mobile Phone First-Class Support)
    ========================================================================== */
 
@@ -2559,18 +2691,43 @@ a {
 
 @media (max-width: 760px) {
   .tv-navbar-inner {
-    padding: 8px 14px;
-    gap: 10px;
+    padding: 8px 12px;
+    gap: 8px;
+  }
+
+  .tv-debate-top-logo {
+    width: 30px !important;
+    height: 30px !important;
+  }
+
+  .tv-debate-top-text {
+    display: none;
   }
 
   .tv-nav-logo {
-    width: 92px;
+    width: 80px;
   }
 
   .tv-nav-links,
   .tv-brand-divider,
   .tv-brand-partners {
     display: none;
+  }
+
+  .tv-brand-divider-always {
+    display: block;
+    height: 22px;
+  }
+
+  .debate-club-hero-banner {
+    padding: 12px 14px;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .debate-hero-pill {
+    width: 100%;
+    text-align: center;
   }
 
   .tv-team-hud-pill {

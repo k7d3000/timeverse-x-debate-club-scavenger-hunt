@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { EVENT_INFO } from '../data/huntConfig';
 import { isSupabaseConfigured } from '../lib/supabaseStore';
-import type { StationConfig, StationOverride, TeamRecord } from '../types/hunt';
+import type { DeviceLockRecord, StationConfig, StationOverride, TeamRecord } from '../types/hunt';
 import { formatElapsed } from './ScavengerHuntView';
 import { QrCodeIcon, ShieldAdminIcon } from './Icons';
 
@@ -9,7 +9,9 @@ interface AdminPanelViewProps {
   teams: TeamRecord[];
   stations: StationConfig[];
   registrationOpen: boolean;
+  deviceLock: DeviceLockRecord | null;
   onToggleRegistration: () => void;
+  onResetDeviceLock: () => void;
   onTogglePrizeClaimed: (team: TeamRecord) => void;
   onDeleteTeam: (teamId: string) => void;
   onDeleteAllTeams: () => void;
@@ -21,7 +23,9 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
   teams,
   stations,
   registrationOpen,
+  deviceLock,
   onToggleRegistration,
+  onResetDeviceLock,
   onTogglePrizeClaimed,
   onDeleteTeam,
   onDeleteAllTeams,
@@ -208,6 +212,17 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
             >
               {registrationOpen ? 'Registration: OPEN ✓' : 'Registration: LOCKED'}
             </button>
+            {deviceLock && (
+              <button
+                type="button"
+                id="admin-reset-device-lock"
+                className="tv-btn tv-btn-ghost tv-btn-sm"
+                style={{ borderColor: 'rgba(245,197,99,0.45)', color: 'var(--past-color)' }}
+                onClick={onResetDeviceLock}
+              >
+                Reset Device Lock
+              </button>
+            )}
             <button type="button" className="tv-btn tv-btn-ghost tv-btn-sm" onClick={handleExportCsv}>
               Export CSV ↓
             </button>
@@ -443,13 +458,52 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                           />
                         </div>
                         <div>
-                          <label className="tv-field-label">POINTS</label>
+                          <label className="tv-field-label">MAX POINTS</label>
                           <input
                             type="number"
                             className="tv-input font-mono"
                             value={draftStation.points ?? 200}
                             onChange={(e) =>
                               setDraftStation({ ...draftStation, points: Number(e.target.value) || 100 })
+                            }
+                          />
+                        </div>
+                        <div>
+                          <label className="tv-field-label">MIN FLOOR PTS</label>
+                          <input
+                            type="number"
+                            className="tv-input font-mono"
+                            value={draftStation.minPoints ?? 60}
+                            onChange={(e) =>
+                              setDraftStation({ ...draftStation, minPoints: Number(e.target.value) || 20 })
+                            }
+                          />
+                        </div>
+                        <div>
+                          <label className="tv-field-label">DECAY EVERY (MIN)</label>
+                          <input
+                            type="number"
+                            className="tv-input font-mono"
+                            value={draftStation.decayIntervalMinutes ?? 5}
+                            onChange={(e) =>
+                              setDraftStation({
+                                ...draftStation,
+                                decayIntervalMinutes: Math.max(1, Number(e.target.value) || 5),
+                              })
+                            }
+                          />
+                        </div>
+                        <div>
+                          <label className="tv-field-label">MINUS PTS / INTERVAL</label>
+                          <input
+                            type="number"
+                            className="tv-input font-mono"
+                            value={draftStation.decayPenalty ?? 50}
+                            onChange={(e) =>
+                              setDraftStation({
+                                ...draftStation,
+                                decayPenalty: Math.max(0, Number(e.target.value) || 0),
+                              })
                             }
                           />
                         </div>
@@ -502,11 +556,11 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                     <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
                       <div>
                         <div className="font-pixel" style={{ fontSize: '0.6rem', color: 'var(--past-color)' }}>
-                          {station.era.toUpperCase()} · {station.kind === 'campus_code' ? 'BOOTH CODE' : 'MINI-GAME'} · +{station.points} PTS
+                          {station.era.toUpperCase()} · {station.difficulty.toUpperCase()} · {station.points}→{station.minPoints} PTS (-{station.decayPenalty}/{station.decayIntervalMinutes}m)
                         </div>
                         <div style={{ fontWeight: 700, fontSize: '1.05rem', marginTop: 3 }}>{station.title}</div>
                         <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', marginTop: 2 }}>
-                          {station.zoneLabel} · Code:{' '}
+                          {station.zoneLabel} · Answer/Code:{' '}
                           <strong className="font-mono" style={{ color: 'var(--future-color)' }}>
                             {station.passcode}
                           </strong>
@@ -536,6 +590,9 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                               riddle: station.riddle,
                               passcode: station.passcode,
                               points: station.points,
+                              minPoints: station.minPoints,
+                              decayIntervalMinutes: station.decayIntervalMinutes,
+                              decayPenalty: station.decayPenalty,
                               hints: station.hints,
                             });
                           }}

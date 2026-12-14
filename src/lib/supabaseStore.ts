@@ -1,6 +1,12 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { DEFAULT_STATIONS, EVENT_INFO } from '../data/huntConfig';
-import type { SquadEmblemId, StationConfig, StationOverride, TeamRecord } from '../types/hunt';
+import type {
+  DeviceLockRecord,
+  SquadEmblemId,
+  StationConfig,
+  StationOverride,
+  TeamRecord,
+} from '../types/hunt';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
@@ -16,6 +22,8 @@ const TEAMS_STORAGE_KEY = 'timeverse_hunt_teams_v2';
 const ACTIVE_TEAM_STORAGE_KEY = 'timeverse_active_team_id_v2';
 const OVERRIDES_STORAGE_KEY = 'timeverse_station_overrides_v1';
 const REG_OPEN_STORAGE_KEY = 'timeverse_registration_open_v1';
+const DEVICE_LOCK_KEY = 'timeverse_device_lock_v1';
+const DEVICE_LOCK_COOKIE = 'tv_device_lock_v1';
 const SETTINGS_ROW_ID = '__event_settings__';
 
 // Clean up any legacy v1 demo-seeded localStorage data automatically
@@ -35,6 +43,10 @@ try {
   syncChannel = null;
 }
 
+export function isAdminSquadName(name: string): boolean {
+  return name.trim().toLowerCase() === EVENT_INFO.secretBypassSquadName.toLowerCase();
+}
+
 export function generateVerificationCode(): string {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   let suffix = '';
@@ -51,6 +63,77 @@ export function generateTeamId(): string {
   return `team-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
+// ---------- One-Device-Once Lock (localStorage + long-lived cookie) ----------
+function readCookie(name: string): string | null {
+  try {
+    const match = document.cookie
+      .split(';')
+      .map((s) => s.trim())
+      .find((s) => s.startsWith(`${name}=`));
+    if (!match) return null;
+    return decodeURIComponent(match.slice(name.length + 1));
+  } catch {
+    return null;
+  }
+}
+
+function writeCookie(name: string, value: string, maxAgeSeconds: number) {
+  try {
+    document.cookie = `${name}=${encodeURIComponent(value)}; path=/; max-age=${maxAgeSeconds}; SameSite=Lax`;
+  } catch {
+    // ignore in restricted iframe contexts
+  }
+}
+
+export function getDeviceLock(): DeviceLockRecord | null {
+  try {
+    const lsRaw = localStorage.getItem(DEVICE_LOCK_KEY);
+    if (lsRaw) {
+      const parsed = JSON.parse(lsRaw) as DeviceLockRecord;
+      if (parsed && parsed.teamId) return parsed;
+    }
+  } catch {
+    // fall through to cookie
+  }
+  try {
+    const cookieRaw = readCookie(DEVICE_LOCK_COOKIE);
+    if (cookieRaw) {
+      const parsed = JSON.parse(cookieRaw) as DeviceLockRecord;
+      if (parsed && parsed.teamId) {
+        // Re-mirror into localStorage if cleared
+        try {
+          localStorage.setItem(DEVICE_LOCK_KEY, cookieRaw);
+        } catch {
+          // ignore
+        }
+        return parsed;
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return null;
+}
+
+export function setDeviceLock(record: DeviceLockRecord): void {
+  const payload = JSON.stringify(record);
+  try {
+    localStorage.setItem(DEVICE_LOCK_KEY, payload);
+  } catch {
+    // ignore
+  }
+  writeCookie(DEVICE_LOCK_COOKIE, payload, 60 * 60 * 24 * 365);
+}
+
+export function clearDeviceLock(): void {
+  try {
+    localStorage.removeItem(DEVICE_LOCK_KEY);
+  } catch {
+    // ignore
+  }
+  writeCookie(DEVICE_LOCK_COOKIE, '', 0);
+}
+
 /** Merge default stations with organizer overrides */
 export function mergeStations(overrides: Record<string, StationOverride>): StationConfig[] {
   return DEFAULT_STATIONS.map((station) => {
@@ -63,19 +146,22 @@ export function mergeStations(overrides: Record<string, StationOverride>): Stati
       riddle: ov.riddle ?? station.riddle,
       passcode: ov.passcode ?? station.passcode,
       points: ov.points ?? station.points,
+      minPoints: ov.minPoints ?? station.minPoints,
+      decayIntervalMinutes: ov.decayIntervalMinutes ?? station.decayIntervalMinutes,
+      decayPenalty: ov.decayPenalty ?? station.decayPenalty,
       hints: ov.hints ?? station.hints,
     };
   });
 }
 
-/** Sort leaderboard: most stations solved -> highest score -> fastest finish/elapsed time */
+/** Sort leaderboard: highest score -> most stations solved -> fastest finish/elapsed time */
 export function sortTeamsForLeaderboard(teams: TeamRecord[]): TeamRecord[] {
   return [...teams].sort((a, b) => {
-    const solvedDiff = b.completedStations.length - a.completedStations.length;
-    if (solvedDiff !== 0) return solvedDiff;
-
     const scoreDiff = b.score - a.score;
     if (scoreDiff !== 0) return scoreDiff;
+
+    const solvedDiff = b.completedStations.length - a.completedStations.length;
+    if (solvedDiff !== 0) return solvedDiff;
 
     const aFinished = a.completedAt !== null;
     const bFinished = b.completedAt !== null;
@@ -163,7 +249,7 @@ export function setStoredActiveTeamId(id: string | null) {
   }
 }
 
-// ---------- Supabase Row Mapping ----------
+// ---------- Supabase Row Mapping (Zero-Migration Metadata Packing inside hints_used JSONB) ----------
 interface SupabaseTeamRow {
   id: string;
   name: string;
@@ -179,9 +265,23 @@ interface SupabaseTeamRow {
 }
 
 function fromSupabaseTeam(row: SupabaseTeamRow): TeamRecord {
-  const rawHints = row.hints_used && typeof row.hints_used === 'object' ? { ...row.hints_used } : {};
-  const gateUnlocked = Boolean(rawHints.__gate_unlocked);
-  delete rawHints.__gate_unlocked;
+  const rawMeta = row.hints_used && typeof row.hints_used === 'object' ? { ...row.hints_used } : {};
+  const gateUnlocked = Boolean(rawMeta.__gate_unlocked);
+  const hintsUsed: Record<string, number> = {};
+  const stationStartedAt: Record<string, number> = {};
+  const stationPointsEarned: Record<string, number> = {};
+
+  for (const [key, value] of Object.entries(rawMeta)) {
+    if (key === '__gate_unlocked') continue;
+    if (key.startsWith('__start_')) {
+      stationStartedAt[key.slice(8)] = Number(value);
+    } else if (key.startsWith('__pts_')) {
+      stationPointsEarned[key.slice(6)] = Number(value);
+    } else {
+      hintsUsed[key] = Number(value);
+    }
+  }
+
   return {
     id: row.id,
     name: row.name,
@@ -190,7 +290,9 @@ function fromSupabaseTeam(row: SupabaseTeamRow): TeamRecord {
     startedAt: Number(row.started_at),
     completedAt: row.completed_at ? Number(row.completed_at) : null,
     completedStations: Array.isArray(row.completed_stations) ? row.completed_stations : [],
-    hintsUsed: rawHints,
+    hintsUsed,
+    stationStartedAt,
+    stationPointsEarned,
     score: Number(row.score) || 0,
     verificationCode: row.verification_code,
     prizeClaimed: Boolean(row.prize_claimed),
@@ -199,10 +301,21 @@ function fromSupabaseTeam(row: SupabaseTeamRow): TeamRecord {
 }
 
 function toSupabaseTeam(team: TeamRecord): SupabaseTeamRow {
-  const hintsPayload: Record<string, number> = { ...team.hintsUsed };
+  const metaPayload: Record<string, number> = { ...team.hintsUsed };
   if (team.gateUnlocked) {
-    hintsPayload.__gate_unlocked = 1;
+    metaPayload.__gate_unlocked = 1;
   }
+  if (team.stationStartedAt) {
+    for (const [stationId, ts] of Object.entries(team.stationStartedAt)) {
+      metaPayload[`__start_${stationId}`] = ts;
+    }
+  }
+  if (team.stationPointsEarned) {
+    for (const [stationId, pts] of Object.entries(team.stationPointsEarned)) {
+      metaPayload[`__pts_${stationId}`] = pts;
+    }
+  }
+
   return {
     id: team.id,
     name: team.name,
@@ -211,7 +324,7 @@ function toSupabaseTeam(team: TeamRecord): SupabaseTeamRow {
     started_at: team.startedAt,
     completed_at: team.completedAt,
     completed_stations: team.completedStations,
-    hints_used: hintsPayload,
+    hints_used: metaPayload,
     score: team.score,
     verification_code: team.verificationCode,
     prize_claimed: team.prizeClaimed,
@@ -265,7 +378,11 @@ export async function fetchRegistrationOpen(): Promise<boolean> {
       .select('payload')
       .eq('id', SETTINGS_ROW_ID)
       .maybeSingle();
-    if (!error && data && typeof (data.payload as { registrationOpen?: boolean })?.registrationOpen === 'boolean') {
+    if (
+      !error &&
+      data &&
+      typeof (data.payload as { registrationOpen?: boolean })?.registrationOpen === 'boolean'
+    ) {
       return Boolean((data.payload as { registrationOpen?: boolean }).registrationOpen);
     }
   }

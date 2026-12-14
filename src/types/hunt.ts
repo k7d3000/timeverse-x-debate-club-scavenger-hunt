@@ -4,6 +4,8 @@ export type StationKind = 'campus_code' | 'minigame';
 
 export type MiniGameId = 'past_vhs' | 'present_buzzer' | 'future_quantum';
 
+export type DifficultyTier = 'standard' | 'hard' | 'nightmare';
+
 export type SquadEmblemId =
   | 'hourglass'
   | 'debate'
@@ -19,12 +21,20 @@ export interface StationConfig {
   title: string;
   subtitle: string;
   kind: StationKind;
+  difficulty: DifficultyTier;
   miniGameId?: MiniGameId;
   zoneLabel: string;
   riddle: string;
   passcode: string;
   hints: [string, string];
+  /** Maximum points earned if solved within the first time window */
   points: number;
+  /** Guaranteed floor points even if a squad takes a very long time */
+  minPoints: number;
+  /** Minutes per decay tier after starting this specific mission */
+  decayIntervalMinutes: number;
+  /** Points deducted each time a full decayIntervalMinutes passes */
+  decayPenalty: number;
   successFact: string;
 }
 
@@ -49,6 +59,10 @@ export interface TeamRecord {
   completedAt: number | null;
   completedStations: string[];
   hintsUsed: Record<string, number>; // stationId -> count (0, 1, 2)
+  /** Timestamp (ms) when the squad started each specific mission */
+  stationStartedAt?: Record<string, number>;
+  /** Exact points awarded for each solved station after time decay */
+  stationPointsEarned?: Record<string, number>;
   score: number;
   verificationCode: string;
   prizeClaimed: boolean;
@@ -63,5 +77,14 @@ export interface StationOverride {
   riddle?: string;
   passcode?: string;
   points?: number;
+  minPoints?: number;
+  decayIntervalMinutes?: number;
+  decayPenalty?: number;
   hints?: [string, string];
+}
+
+export interface DeviceLockRecord {
+  teamId: string;
+  teamName: string;
+  lockedAt: number;
 }

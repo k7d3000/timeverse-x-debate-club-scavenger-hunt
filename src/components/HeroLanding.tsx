@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ERAS, EVENT_INFO, SQUAD_EMBLEMS } from '../data/huntConfig';
-import type { EraId, SquadEmblemId, TeamRecord } from '../types/hunt';
+import { isAdminSquadName } from '../lib/supabaseStore';
+import type { DeviceLockRecord, EraId, SquadEmblemId, TeamRecord } from '../types/hunt';
 import {
   CassetteIcon,
   CyberCubeIcon,
@@ -18,6 +19,7 @@ interface HeroLandingProps {
   activeTeam: TeamRecord | null;
   totalStations: number;
   registrationOpen: boolean;
+  deviceLock: DeviceLockRecord | null;
   onStartSquad: (name: string, memberTag: string, emblem: SquadEmblemId) => void;
   onResumeHunt: (era?: EraId) => void;
   onExploreShowcase: () => void;
@@ -47,13 +49,14 @@ export const HeroLanding: React.FC<HeroLandingProps> = ({
   activeTeam,
   totalStations,
   registrationOpen,
+  deviceLock,
   onStartSquad,
   onResumeHunt,
   onExploreShowcase,
 }) => {
   const [teamName, setTeamName] = useState('');
   const [memberTag, setMemberTag] = useState('');
-  const [emblem, setEmblem] = useState<SquadEmblemId>('hourglass');
+  const [emblem, setEmblem] = useState<SquadEmblemId>('debate');
   const [formError, setFormError] = useState('');
   const [countdown, setCountdown] = useState(getCountdownLabel);
 
@@ -70,12 +73,18 @@ export const HeroLanding: React.FC<HeroLandingProps> = ({
       return;
     }
 
-    const isAllowed =
-      registrationOpen || cleaned.toLowerCase() === EVENT_INFO.secretBypassSquadName.toLowerCase();
+    const isAdminBypass = isAdminSquadName(cleaned);
 
-    if (!isAllowed) {
+    if (!registrationOpen && !isAdminBypass) {
       setFormError(
         'Squad registration is currently closed — check back when TIMEVERSE goes live (Wed 16 Dec · 3:00 PM at GUtech)!'
+      );
+      return;
+    }
+
+    if (deviceLock && !isAdminBypass) {
+      setFormError(
+        `This device has already been used for the scavenger hunt (${deviceLock.teamName}). Only one entry per device is allowed.`
       );
       return;
     }
@@ -86,6 +95,23 @@ export const HeroLanding: React.FC<HeroLandingProps> = ({
 
   return (
     <section className="hero-shell">
+      {/* Proud Top Debate Club Attribution Strip */}
+      <div className="debate-club-hero-banner">
+        <DebateClubIcon size={44} className="debate-hero-logo" />
+        <div className="debate-hero-copy">
+          <div className="font-pixel" style={{ fontSize: '0.62rem', color: 'var(--past-color)' }}>
+            CREATED &amp; HOSTED BY
+          </div>
+          <div style={{ fontWeight: 700, fontSize: '1.02rem', color: '#ffffff' }}>
+            GUtech Debate Club{' '}
+            <span style={{ color: 'var(--present-bright)', fontWeight: 500 }}>
+              · Official TIMEVERSE Scavenger Hunt
+            </span>
+          </div>
+        </div>
+        <span className="debate-hero-pill font-pixel">12 MISSIONS · 3 ERAS</span>
+      </div>
+
       {/* Main Poster Hero Card (Poster 1, 4, 5 & 6 inspiration) */}
       <div className="hero-banner-card">
         <div className="hero-top-meta">
@@ -142,19 +168,18 @@ export const HeroLanding: React.FC<HeroLandingProps> = ({
             </h1>
 
             <p className="hero-lead">
-              GUtech&apos;s official campus scavenger hunt that takes you on a journey through time —
-              from the <span className="kw-past">past</span>, through the{' '}
-              <span className="kw-present">present</span>, into the{' '}
-              <span className="kw-future">future</span>. Crack booth codes, beat era mini-games, and
-              race the live leaderboard.
+              A point-based journey through time — from the <span className="kw-past">past</span>,
+              through the <span className="kw-present">present</span>, into the{' '}
+              <span className="kw-future">future</span>. Conquer 12 missions across Standard, Hard,
+              and Nightmare tiers — the faster you solve each puzzle, the higher your score!
             </p>
 
             <div className="hero-eligibility-row">
               <span className="tv-gold-pill">{EVENT_INFO.eligibility}</span>
               <span className="tv-debate-signature">
-                <DebateClubIcon size={16} />
+                <DebateClubIcon size={22} />
                 <span>
-                  Crafted by <strong>GUtech Debate Club</strong>
+                  A <strong>GUtech Debate Club</strong> Original
                 </span>
               </span>
             </div>
@@ -185,7 +210,7 @@ export const HeroLanding: React.FC<HeroLandingProps> = ({
                     </h2>
                   </div>
                   <div className="hud-avatar">
-                    <SquadEmblemIcon emblem={activeTeam.emblem} size={22} />
+                    <SquadEmblemIcon emblem={activeTeam.emblem} size={24} />
                   </div>
                 </div>
 
@@ -201,7 +226,7 @@ export const HeroLanding: React.FC<HeroLandingProps> = ({
                   }}
                 >
                   <div>
-                    <div className="hud-stat-label">STATIONS</div>
+                    <div className="hud-stat-label">MISSIONS</div>
                     <div className="hud-stat-value">
                       {activeTeam.completedStations.length} / {totalStations}
                     </div>
@@ -228,7 +253,7 @@ export const HeroLanding: React.FC<HeroLandingProps> = ({
                 <div className="squad-launch-header">
                   <div>
                     <div className="font-pixel" style={{ fontSize: '0.62rem', color: 'var(--future-color)' }}>
-                      SCAVENGER PASSPORT
+                      SCAVENGER PASSPORT · 1 ENTRY / DEVICE
                     </div>
                     <h2 className="squad-launch-title" style={{ marginTop: 3 }}>
                       Register Your Squad
@@ -238,9 +263,15 @@ export const HeroLanding: React.FC<HeroLandingProps> = ({
                     className="font-pixel"
                     style={{ fontSize: '0.6rem', color: 'var(--past-color)', whiteSpace: 'nowrap', flexShrink: 0 }}
                   >
-                    6 MISSIONS
+                    {totalStations} MISSIONS
                   </span>
                 </div>
+
+                {deviceLock && (
+                  <div className="feedback-banner error" style={{ marginBottom: 14 }}>
+                    This device has already registered a squad ({deviceLock.teamName}). Only one entry per device is permitted.
+                  </div>
+                )}
 
                 <div className="tv-field-group">
                   <label htmlFor="squad-name-input" className="tv-field-label">
@@ -286,7 +317,7 @@ export const HeroLanding: React.FC<HeroLandingProps> = ({
                         aria-checked={emblem === item.id}
                         role="radio"
                       >
-                        <SquadEmblemIcon emblem={item.id} size={20} />
+                        <SquadEmblemIcon emblem={item.id} size={22} />
                       </button>
                     ))}
                   </div>
@@ -321,13 +352,15 @@ export const HeroLanding: React.FC<HeroLandingProps> = ({
             justifyContent: 'space-between',
             marginBottom: 14,
             padding: '0 4px',
+            flexWrap: 'wrap',
+            gap: 8,
           }}
         >
           <span className="font-pixel" style={{ fontSize: '0.7rem', color: 'var(--text-secondary)' }}>
             TIMEVISION+ · THE SCAVENGER COLLECTION
           </span>
           <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
-            Select any era to jump straight in
+            4 tiered missions per era · Solve fast to maximize points!
           </span>
         </div>
 
@@ -363,11 +396,11 @@ export const HeroLanding: React.FC<HeroLandingProps> = ({
                   <div className="triptych-subtitle">{era.shortDesc}</div>
                   <p style={{ marginTop: 12, fontSize: '0.88rem', color: 'var(--text-secondary)' }}>
                     {era.id === 'past' &&
-                      'Track the Old-Style Baqala capsule & unscramble the 90s TimeVision VHS lock.'}
+                      'Old-Style Baqala, Among Us live radio tuner, 16-bit cipher cartridge & the Lost Cassette Paradox.'}
                     {era.id === 'present' &&
-                      'Hit the MDK Racing pit-lane checkpoint & survive the Debate Club Buzzer Battle.'}
+                      'MDK Racing pit-lane, 3-round Time-Check + Debate Buzzer, tournament math & the Devil’s Advocate Vault.'}
                     {era.id === 'future' &&
-                      'Decode the Robot & VR Nexus card & override the holographic Chronos Portal.'}
+                      'Robot Nexus, Chronos orbital override, Turing’s hex transmission & the Nightmare Singularity Axiom.'}
                   </p>
                 </div>
 
@@ -393,7 +426,7 @@ export const HeroLanding: React.FC<HeroLandingProps> = ({
                     )}
                   </div>
                   <span className="font-pixel" style={{ fontSize: '0.62rem', color: 'var(--text-secondary)' }}>
-                    2 MISSIONS →
+                    4 MISSIONS →
                   </span>
                 </div>
               </button>

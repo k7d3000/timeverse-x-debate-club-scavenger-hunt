@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ERAS, EVENT_INFO } from '../data/huntConfig';
-import type { EraId, StationConfig, TeamRecord } from '../types/hunt';
+import { calculateStationReward, ERAS, EVENT_INFO } from '../data/huntConfig';
+import type { DifficultyTier, EraId, StationConfig, TeamRecord } from '../types/hunt';
 import {
   CheckStampIcon,
   CompassRadarIcon,
@@ -21,10 +21,12 @@ interface ScavengerHuntViewProps {
   stations: StationConfig[];
   activeEra: EraId;
   pendingQrCode: string | null;
+  canSwitchSquad: boolean;
   onClearPendingQr: () => void;
   onUnlockGate: () => void;
+  onStartStation: (stationId: string) => void;
   onSelectEra: (era: EraId) => void;
-  onSolveStation: (station: StationConfig) => void;
+  onSolveStation: (station: StationConfig) => Promise<number>;
   onUseHint: (stationId: string) => void;
   onOpenLeaderboard: () => void;
   onSwitchSquad: () => void;
@@ -41,13 +43,21 @@ export function formatElapsed(ms: number): string {
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 }
 
+const DIFFICULTY_META: Record<DifficultyTier, { label: string; className: string }> = {
+  standard: { label: 'STANDARD', className: 'diff-standard' },
+  hard: { label: 'HARD', className: 'diff-hard' },
+  nightmare: { label: 'EXTREME · NIGHTMARE', className: 'diff-nightmare' },
+};
+
 export const ScavengerHuntView: React.FC<ScavengerHuntViewProps> = ({
   team,
   stations,
   activeEra,
   pendingQrCode,
+  canSwitchSquad,
   onClearPendingQr,
   onUnlockGate,
+  onStartStation,
   onSelectEra,
   onSolveStation,
   onUseHint,
@@ -84,7 +94,7 @@ export const ScavengerHuntView: React.FC<ScavengerHuntViewProps> = ({
     }
   };
 
-  // Live ticking stopwatch while hunt is active
+  // Live ticking stopwatch & per-mission decay timer
   useEffect(() => {
     if (isCompleted) return;
     const t = window.setInterval(() => setNowTick(Date.now()), 1000);
@@ -99,14 +109,15 @@ export const ScavengerHuntView: React.FC<ScavengerHuntViewProps> = ({
     if (matched) {
       onSelectEra(matched.era);
       if (!team.completedStations.includes(matched.id)) {
-        onSolveStation(matched);
-        setFeedback((prev) => ({
-          ...prev,
-          [matched.id]: {
-            type: 'success',
-            msg: `QR Checkpoint "${normalized}" verified! +${matched.points} PTS`,
-          },
-        }));
+        onSolveStation(matched).then((awarded) => {
+          setFeedback((prev) => ({
+            ...prev,
+            [matched.id]: {
+              type: 'success',
+              msg: `QR Checkpoint "${normalized}" verified! +${awarded} PTS`,
+            },
+          }));
+        });
       }
     }
     onClearPendingQr();
@@ -156,24 +167,24 @@ export const ScavengerHuntView: React.FC<ScavengerHuntViewProps> = ({
   const currentEraMeta = ERAS.find((e) => e.id === activeEra) ?? ERAS[0];
   const eraStations = stations.filter((s) => s.era === activeEra).sort((a, b) => a.order - b.order);
 
-  const handleCodeSubmit = (e: React.FormEvent, station: StationConfig) => {
+  const handleCodeSubmit = async (e: React.FormEvent, station: StationConfig) => {
     e.preventDefault();
     const entered = (codeInputs[station.id] || '').trim().toUpperCase();
     if (!entered) {
       setFeedback((prev) => ({
         ...prev,
-        [station.id]: { type: 'error', msg: 'Enter the secret booth code first.' },
+        [station.id]: { type: 'error', msg: 'Enter the answer or booth code first.' },
       }));
       return;
     }
 
     if (entered === station.passcode.trim().toUpperCase()) {
-      onSolveStation(station);
+      const awarded = await onSolveStation(station);
       setFeedback((prev) => ({
         ...prev,
         [station.id]: {
           type: 'success',
-          msg: `Access granted! +${station.points} PTS locked to your passport.`,
+          msg: `Access granted! +${awarded} PTS locked to your passport.`,
         },
       }));
     } else {
@@ -181,7 +192,7 @@ export const ScavengerHuntView: React.FC<ScavengerHuntViewProps> = ({
         ...prev,
         [station.id]: {
           type: 'error',
-          msg: `Code "${entered}" didn't match this checkpoint. Check the booth tag or use a hint!`,
+          msg: `Code "${entered}" didn't match this puzzle. Double-check your answer or use a hint!`,
         },
       }));
     }
@@ -199,7 +210,7 @@ export const ScavengerHuntView: React.FC<ScavengerHuntViewProps> = ({
       <div className="hunt-hud-bar">
         <div className="hud-team-identity">
           <div className="hud-avatar">
-            <SquadEmblemIcon emblem={team.emblem} size={22} />
+            <SquadEmblemIcon emblem={team.emblem} size={24} />
           </div>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
@@ -210,13 +221,15 @@ export const ScavengerHuntView: React.FC<ScavengerHuntViewProps> = ({
                 </span>
               )}
             </div>
-            <button
-              type="button"
-              onClick={onSwitchSquad}
-              style={{ fontSize: '0.74rem', color: 'var(--text-muted)', textDecoration: 'underline', marginTop: 2 }}
-            >
-              Switch / New Squad
-            </button>
+            {canSwitchSquad && (
+              <button
+                type="button"
+                onClick={onSwitchSquad}
+                style={{ fontSize: '0.74rem', color: 'var(--text-muted)', textDecoration: 'underline', marginTop: 2 }}
+              >
+                Switch / New Squad
+              </button>
+            )}
           </div>
         </div>
 
@@ -235,14 +248,14 @@ export const ScavengerHuntView: React.FC<ScavengerHuntViewProps> = ({
         </div>
 
         <div className="hud-stat">
-          <span className="hud-stat-label">TIMER</span>
+          <span className="hud-stat-label">TOTAL TIME</span>
           <span className="hud-stat-value" style={{ color: 'var(--future-color)' }}>
             {formatElapsed(elapsedMs)}
           </span>
         </div>
       </div>
 
-      {/* VICTORY PASS BANNER WHEN ALL MISSIONS COMPLETED */}
+      {/* VICTORY PASS BANNER WHEN ALL 12 MISSIONS COMPLETED */}
       {isCompleted && (
         <div className="victory-pass-card" id="victory-pass-card">
           <canvas
@@ -261,7 +274,7 @@ export const ScavengerHuntView: React.FC<ScavengerHuntViewProps> = ({
               }}
             >
               <SparkleStar size={14} color="#f5c563" />
-              ALL THREE ERAS CONQUERED
+              ALL 12 MISSIONS ACROSS 3 ERAS CONQUERED
               <SparkleStar size={14} color="#5ce1e6" />
             </div>
 
@@ -312,7 +325,7 @@ export const ScavengerHuntView: React.FC<ScavengerHuntViewProps> = ({
                 View Live Leaderboard
               </button>
               <span className="tv-debate-signature">
-                <DebateClubIcon size={16} />
+                <DebateClubIcon size={22} />
                 <span>{EVENT_INFO.debateCredit}</span>
               </span>
             </div>
@@ -320,15 +333,15 @@ export const ScavengerHuntView: React.FC<ScavengerHuntViewProps> = ({
         </div>
       )}
 
-      {/* MISSION 00: WHATSAPP DEBATE CLUB GATEKEEPER (Unlocks all 3 Eras & 6 Puzzles) */}
+      {/* MISSION 00: WHATSAPP DEBATE CLUB GATEKEEPER (Unlocks all 12 Puzzles) */}
       {!isGateUnlocked ? (
         <section className="gate-card" id="whatsapp-unlock-gate">
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 14 }}>
             <span className="font-pixel" style={{ fontSize: '0.68rem', color: '#4ade80' }}>
-              MISSION 00 · UNLOCK ALL PUZZLES
+              MISSION 00 · UNLOCK ALL 12 PUZZLES
             </span>
             <span className="tv-debate-signature">
-              <DebateClubIcon size={15} />
+              <DebateClubIcon size={22} />
               <span>GUtech Debate Club</span>
             </span>
           </div>
@@ -440,173 +453,248 @@ export const ScavengerHuntView: React.FC<ScavengerHuntViewProps> = ({
             })}
           </div>
 
-          {/* Active Era Poster Stage (Homage to Posters 7, 8, 9) */}
-      <div className={`era-stage-card ${activeEra}`}>
-        <div className="era-stage-header">
-          {/* Dotted Elliptical Orbit matching Posters 7-9 */}
-          <svg className="era-orbit-svg" viewBox="0 0 600 130" fill="none" aria-hidden="true">
-            <ellipse
-              cx="300"
-              cy="65"
-              rx="282"
-              ry="42"
-              transform="rotate(-7 300 65)"
-              stroke="rgba(255,255,255,0.28)"
-              strokeWidth="1.5"
-              strokeDasharray="4 6"
-            />
-          </svg>
+          {/* Active Era Poster Stage (4 Missions per Era) */}
+          <div className={`era-stage-card ${activeEra}`}>
+            <div className="era-stage-header">
+              <svg className="era-orbit-svg" viewBox="0 0 600 130" fill="none" aria-hidden="true">
+                <ellipse
+                  cx="300"
+                  cy="65"
+                  rx="282"
+                  ry="42"
+                  transform="rotate(-7 300 65)"
+                  stroke="rgba(255,255,255,0.28)"
+                  strokeWidth="1.5"
+                  strokeDasharray="4 6"
+                />
+              </svg>
 
-          <div
-            className="font-pixel"
-            style={{
-              fontSize: '0.72rem',
-              color:
-                activeEra === 'past'
-                  ? 'var(--past-color)'
-                  : activeEra === 'present'
-                    ? 'var(--present-color)'
-                    : 'var(--future-color)',
-            }}
-          >
-            {currentEraMeta.code}
-          </div>
+              <div
+                className="font-pixel"
+                style={{
+                  fontSize: '0.72rem',
+                  color:
+                    activeEra === 'past'
+                      ? 'var(--past-color)'
+                      : activeEra === 'present'
+                        ? 'var(--present-color)'
+                        : 'var(--future-color)',
+                }}
+              >
+                {currentEraMeta.code} · 4 MISSIONS
+              </div>
 
-          <h2 className={getEraTitleClass(activeEra)} style={{ fontSize: 'clamp(2.4rem, 6vw, 4.1rem)', marginTop: 4 }}>
-            {currentEraMeta.label}
-          </h2>
+              <h2 className={getEraTitleClass(activeEra)} style={{ fontSize: 'clamp(2.4rem, 6vw, 4.1rem)', marginTop: 4 }}>
+                {currentEraMeta.label}
+              </h2>
 
-          <div className="font-display-slant era-stage-tagline">{currentEraMeta.tagline}</div>
-        </div>
+              <div className="font-display-slant era-stage-tagline">{currentEraMeta.tagline}</div>
+            </div>
 
-        {/* 2 Missions for this Era */}
-        <div className="stations-grid">
-          {eraStations.map((station) => {
-            const solved = team.completedStations.includes(station.id);
-            const hintsOpened = team.hintsUsed[station.id] || 0;
-            const fb = feedback[station.id];
+            {/* 4 Missions Grid */}
+            <div className="stations-grid">
+              {eraStations.map((station) => {
+                const solved = team.completedStations.includes(station.id);
+                const startedAt = team.stationStartedAt?.[station.id];
+                const isStarted = Boolean(startedAt) || solved;
+                const hintsOpened = team.hintsUsed[station.id] || 0;
+                const fb = feedback[station.id];
+                const diffMeta = DIFFICULTY_META[station.difficulty];
 
-            return (
-              <article key={station.id} className={`station-card ${solved ? 'solved' : ''}`}>
-                <div className="station-head">
-                  <span className="station-type-badge">
-                    {station.kind === 'campus_code' ? (
-                      <>
-                        <QrCodeIcon size={13} />
-                        CAMPUS BOOTH CODE
-                      </>
-                    ) : (
-                      <>
-                        <KeyCipherIcon size={13} />
-                        INTERACTIVE MINI-GAME
-                      </>
-                    )}
-                  </span>
-                  <span className="station-points">+{station.points} PTS</span>
-                </div>
+                const rewardInfo = calculateStationReward(station, startedAt, nowTick);
+                const earnedPts = team.stationPointsEarned?.[station.id] ?? station.points;
 
-                <div>
-                  <div className="station-title-row">
-                    <span className={`diamond-marker ${station.era}`} />
-                    <h3 style={{ fontSize: '1.18rem', fontWeight: 700 }}>{station.title}</h3>
-                  </div>
-                  <div className="station-zone-tag" style={{ marginTop: 6 }}>
-                    <CompassRadarIcon size={15} />
-                    <span>{station.zoneLabel}</span>
-                  </div>
-                </div>
+                return (
+                  <article
+                    key={station.id}
+                    className={`station-card ${solved ? 'solved' : ''} ${
+                      station.difficulty === 'nightmare' && !solved ? 'nightmare-card' : ''
+                    }`}
+                  >
+                    <div className="station-head">
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+                        <span className={`difficulty-badge ${diffMeta.className}`}>
+                          {diffMeta.label}
+                        </span>
+                        <span className="station-type-badge">
+                          {station.kind === 'campus_code' ? (
+                            <>
+                              <QrCodeIcon size={12} />
+                              CODE / CIPHER
+                            </>
+                          ) : (
+                            <>
+                              <KeyCipherIcon size={12} />
+                              MINI-GAME
+                            </>
+                          )}
+                        </span>
+                      </div>
+                      <span className="station-points">
+                        {solved ? `+${earnedPts} PTS` : `UP TO ${station.points} PTS`}
+                      </span>
+                    </div>
 
-                <div className={`station-riddle-box ${station.era}`}>{station.riddle}</div>
-
-                {solved ? (
-                  <div className="solved-stamp-banner">
-                    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 9 }}>
-                      <CheckStampIcon size={20} />
-                      <div>
-                        <div>MISSION STAMPED ✓</div>
-                        <div style={{ fontSize: '0.8rem', fontWeight: 400, opacity: 0.9, marginTop: 3 }}>
-                          {station.successFact}
-                        </div>
+                    <div>
+                      <div className="station-title-row">
+                        <span className={`diamond-marker ${station.era}`} />
+                        <h3 style={{ fontSize: '1.15rem', fontWeight: 700 }}>{station.title}</h3>
+                      </div>
+                      <div className="station-zone-tag" style={{ marginTop: 6 }}>
+                        <CompassRadarIcon size={15} />
+                        <span>{station.zoneLabel}</span>
                       </div>
                     </div>
-                  </div>
-                ) : station.kind === 'campus_code' ? (
-                  <form className="code-entry-form" onSubmit={(e) => handleCodeSubmit(e, station)}>
-                    <input
-                      id={`code-input-${station.id}`}
-                      type="text"
-                      className="code-entry-input"
-                      placeholder="ENTER BOOTH CODE"
-                      value={codeInputs[station.id] || ''}
-                      onChange={(e) =>
-                        setCodeInputs((prev) => ({ ...prev, [station.id]: e.target.value }))
-                      }
-                    />
-                    <button
-                      type="submit"
-                      id={`code-submit-${station.id}`}
-                      className={`tv-btn tv-btn-${station.era} tv-btn-sm`}
-                    >
-                      Unlock
-                    </button>
-                  </form>
-                ) : (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                    <button
-                      type="button"
-                      id={`launch-minigame-${station.id}`}
-                      className={`tv-btn tv-btn-${station.era}`}
-                      onClick={() => setActiveMiniGameStation(station)}
-                    >
-                      Launch {station.era.toUpperCase()} Challenge ►
-                    </button>
-                  </div>
-                )}
 
-                {fb && !solved && (
-                  <div className={`feedback-banner ${fb.type}`}>{fb.msg}</div>
-                )}
-
-                {/* Progressive Hints Drawer */}
-                {!solved && (
-                  <div className="hints-area">
-                    {hintsOpened >= 1 && (
-                      <div className="hint-revealed">
-                        <strong>Hint 1:</strong> {station.hints[0]}
+                    {/* Per-Mission Time-Decay Info Bar */}
+                    {!solved && (
+                      <div className="mission-decay-bar">
+                        {isStarted ? (
+                          <>
+                            <div className="decay-live-row">
+                              <span className="font-mono" style={{ color: 'var(--past-color)', fontWeight: 700 }}>
+                                LIVE REWARD: {rewardInfo.currentPoints} PTS
+                              </span>
+                              <span className="font-mono" style={{ color: 'var(--future-bright)', fontSize: '0.78rem' }}>
+                                ⏱ {formatElapsed(rewardInfo.elapsedMs)}
+                              </span>
+                            </div>
+                            <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)', marginTop: 3 }}>
+                              {rewardInfo.msUntilNextDrop !== null
+                                ? `-${station.decayPenalty} PTS in ${formatElapsed(rewardInfo.msUntilNextDrop)} · Guaranteed floor: ${station.minPoints} PTS`
+                                : `At guaranteed minimum floor (${station.minPoints} PTS) — still worth solving!`}
+                            </div>
+                          </>
+                        ) : (
+                          <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 }}>
+                            <span>
+                              Max <strong style={{ color: 'var(--past-color)' }}>{station.points} PTS</strong> · Floor{' '}
+                              <strong>{station.minPoints} PTS</strong>
+                            </span>
+                            <span style={{ color: 'var(--text-muted)' }}>
+                              -{station.decayPenalty} PTS / {station.decayIntervalMinutes}m once started
+                            </span>
+                          </div>
+                        )}
                       </div>
                     )}
-                    {hintsOpened >= 2 && (
-                      <div className="hint-revealed">
-                        <strong>Hint 2:</strong> {station.hints[1]}
-                      </div>
-                    )}
-                    {hintsOpened < 2 && (
-                      <button
-                        type="button"
-                        className="tv-btn tv-btn-ghost tv-btn-sm"
-                        style={{ alignSelf: 'flex-start', fontSize: '0.78rem' }}
-                        onClick={() => onUseHint(station.id)}
-                      >
-                        <HintBulbIcon size={15} />
-                        Reveal Hint {hintsOpened + 1} ({hintsOpened === 0 ? '-25' : '-50'} PTS)
-                      </button>
-                    )}
-                  </div>
-                )}
-              </article>
-            );
-          })}
-        </div>
 
-        <div className="tv-poster-footer-bar">
-          <span>{EVENT_INFO.handle}</span>
-          <span className="right-tag">
-            {activeEra === 'past' && 'NEXT: ERA 02 PRESENT →'}
-            {activeEra === 'present' && 'NEXT: ERA 03 FUTURE →'}
-            {activeEra === 'future' && 'FINISH AT DEBATE CLUB BOOTH ★'}
-          </span>
-        </div>
-      </div>
+                    {/* Locked Briefing State until player taps Start Mission (so timer starts fairly!) */}
+                    {!isStarted ? (
+                      <div className="mission-briefing-lock">
+                        <p style={{ fontSize: '0.86rem', color: 'var(--text-secondary)', marginBottom: 12 }}>
+                          Timer only begins when you start this puzzle. Ready to reveal the clue?
+                        </p>
+                        <button
+                          type="button"
+                          id={`start-mission-${station.id}`}
+                          className={`tv-btn tv-btn-${station.era}`}
+                          style={{ width: '100%' }}
+                          onClick={() => onStartStation(station.id)}
+                        >
+                          Start Mission &amp; Reveal Clue ►
+                        </button>
+                      </div>
+                    ) : (
+                      <>
+                        <div
+                          className={`station-riddle-box ${station.era}`}
+                          style={{ whiteSpace: 'pre-line' }}
+                        >
+                          {station.riddle}
+                        </div>
+
+                        {solved ? (
+                          <div className="solved-stamp-banner">
+                            <div style={{ display: 'flex', alignItems: 'flex-start', gap: 9 }}>
+                              <CheckStampIcon size={20} />
+                              <div>
+                                <div>MISSION STAMPED ✓ (+{earnedPts} PTS)</div>
+                                <div style={{ fontSize: '0.8rem', fontWeight: 400, opacity: 0.9, marginTop: 3 }}>
+                                  {station.successFact}
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        ) : station.kind === 'campus_code' ? (
+                          <form className="code-entry-form" onSubmit={(e) => handleCodeSubmit(e, station)}>
+                            <input
+                              id={`code-input-${station.id}`}
+                              type="text"
+                              className="code-entry-input"
+                              placeholder="ENTER CODE / ANSWER"
+                              value={codeInputs[station.id] || ''}
+                              onChange={(e) =>
+                                setCodeInputs((prev) => ({ ...prev, [station.id]: e.target.value }))
+                              }
+                            />
+                            <button
+                              type="submit"
+                              id={`code-submit-${station.id}`}
+                              className={`tv-btn tv-btn-${station.era} tv-btn-sm`}
+                            >
+                              Unlock
+                            </button>
+                          </form>
+                        ) : (
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                            <button
+                              type="button"
+                              id={`launch-minigame-${station.id}`}
+                              className={`tv-btn tv-btn-${station.era}`}
+                              onClick={() => setActiveMiniGameStation(station)}
+                            >
+                              Launch {station.era.toUpperCase()} Challenge ►
+                            </button>
+                          </div>
+                        )}
+
+                        {fb && !solved && (
+                          <div className={`feedback-banner ${fb.type}`}>{fb.msg}</div>
+                        )}
+
+                        {/* Progressive Hints Drawer */}
+                        {!solved && (
+                          <div className="hints-area">
+                            {hintsOpened >= 1 && (
+                              <div className="hint-revealed">
+                                <strong>Hint 1:</strong> {station.hints[0]}
+                              </div>
+                            )}
+                            {hintsOpened >= 2 && (
+                              <div className="hint-revealed">
+                                <strong>Hint 2:</strong> {station.hints[1]}
+                              </div>
+                            )}
+                            {hintsOpened < 2 && (
+                              <button
+                                type="button"
+                                className="tv-btn tv-btn-ghost tv-btn-sm"
+                                style={{ alignSelf: 'flex-start', fontSize: '0.78rem' }}
+                                onClick={() => onUseHint(station.id)}
+                              >
+                                <HintBulbIcon size={15} />
+                                Reveal Hint {hintsOpened + 1} ({hintsOpened === 0 ? '-25' : '-50'} PTS)
+                              </button>
+                            )}
+                          </div>
+                        )}
+                      </>
+                    )}
+                  </article>
+                );
+              })}
+            </div>
+
+            <div className="tv-poster-footer-bar">
+              <span>{EVENT_INFO.handle}</span>
+              <span className="right-tag">
+                {activeEra === 'past' && 'NEXT: ERA 02 PRESENT →'}
+                {activeEra === 'present' && 'NEXT: ERA 03 FUTURE →'}
+                {activeEra === 'future' && 'FINISH AT DEBATE CLUB BOOTH ★'}
+              </span>
+            </div>
+          </div>
         </>
       )}
 

@@ -1,4 +1,5 @@
 import React, { useId } from 'react';
+import debateClubLogoUrl from '../assets/debate-club-logo.png';
 
 interface IconProps {
   size?: number;
@@ -278,37 +279,24 @@ export const SquadUpLockup: React.FC<{ darkText?: boolean; scale?: number }> = (
 );
 
 /**
- * Custom subtle Debate Club emblem: speech-spark + balanced gavel/scales motif
+ * Official GUtech Debate Club circular emblem artwork
  */
-export const DebateClubIcon: React.FC<IconProps> = ({ size = 18, className }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" className={className}>
-    <path
-      d="M12 3V19M7 19H17"
-      stroke="currentColor"
-      strokeWidth="1.9"
-      strokeLinecap="round"
-    />
-    <path
-      d="M5 7.5L12 5.5L19 7.5"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-    <path
-      d="M3.5 13C3.5 14.4 4.8 15.3 6.2 15.3C7.6 15.3 8.9 14.4 8.9 13L6.2 7.5L3.5 13Z"
-      stroke="#f5c563"
-      strokeWidth="1.5"
-      strokeLinejoin="round"
-    />
-    <path
-      d="M15.1 13C15.1 14.4 16.4 15.3 17.8 15.3C19.2 15.3 20.5 14.4 20.5 13L17.8 7.5L15.1 13Z"
-      stroke="#ff7eb6"
-      strokeWidth="1.5"
-      strokeLinejoin="round"
-    />
-    <circle cx="12" cy="3" r="1.4" fill="#5ce1e6" />
-  </svg>
+export const DebateClubIcon: React.FC<IconProps> = ({ size = 24, className = '' }) => (
+  <img
+    src={debateClubLogoUrl}
+    alt="GUtech Debate Club Logo"
+    width={size}
+    height={size}
+    className={`debate-club-logo-img ${className}`}
+    style={{
+      width: size,
+      height: size,
+      borderRadius: '50%',
+      objectFit: 'cover',
+      display: 'block',
+      flexShrink: 0,
+    }}
+  />
 );
 
 export const PixelHourglassIcon: React.FC<IconProps> = ({ size = 20, className }) => (

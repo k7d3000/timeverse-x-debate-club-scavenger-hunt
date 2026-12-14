@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { EVENT_INFO } from './data/huntConfig';
+import { calculateStationReward, EVENT_INFO } from './data/huntConfig';
 import {
+  clearDeviceLock,
   deleteAllTeams,
   deleteTeam,
   fetchRegistrationOpen,
@@ -8,17 +9,27 @@ import {
   fetchTeams,
   generateTeamId,
   generateVerificationCode,
+  getDeviceLock,
   getStoredActiveTeamId,
+  isAdminSquadName,
   mergeStations,
   resetAllStationOverrides,
   saveRegistrationOpen,
   saveStationOverride,
+  setDeviceLock,
   setStoredActiveTeamId,
   sortTeamsForLeaderboard,
   subscribeToLiveUpdates,
   upsertTeam,
 } from './lib/supabaseStore';
-import type { EraId, SquadEmblemId, StationConfig, StationOverride, TeamRecord } from './types/hunt';
+import type {
+  DeviceLockRecord,
+  EraId,
+  SquadEmblemId,
+  StationConfig,
+  StationOverride,
+  TeamRecord,
+} from './types/hunt';
 import { CRTIntro } from './components/CRTIntro';
 import { EraWarpTransition } from './components/EraWarpTransition';
 import { HeroLanding } from './components/HeroLanding';
@@ -44,7 +55,6 @@ const CRT_SEEN_KEY = 'timeverse_crt_intro_seen_v1';
 export function App() {
   const [showIntro, setShowIntro] = useState<boolean>(() => {
     try {
-      // Skip CRT automatically if user arrived via a direct QR checkpoint link (?code=...)
       const params = new URLSearchParams(window.location.search);
       if (params.get('code')) return false;
       return sessionStorage.getItem(CRT_SEEN_KEY) !== '1';
@@ -59,8 +69,13 @@ export function App() {
   const [teams, setTeams] = useState<TeamRecord[]>([]);
   const [overrides, setOverrides] = useState<Record<string, StationOverride>>({});
   const [registrationOpen, setRegistrationOpen] = useState<boolean>(EVENT_INFO.registrationOpenByDefault);
-  const [activeTeamId, setActiveTeamId] = useState<string | null>(() => getStoredActiveTeamId());
-  const [showLandingHero, setShowLandingHero] = useState<boolean>(() => !getStoredActiveTeamId());
+  const [deviceLock, setDeviceLockState] = useState<DeviceLockRecord | null>(() => getDeviceLock());
+  const [activeTeamId, setActiveTeamId] = useState<string | null>(
+    () => getStoredActiveTeamId() || getDeviceLock()?.teamId || null
+  );
+  const [showLandingHero, setShowLandingHero] = useState<boolean>(
+    () => !(getStoredActiveTeamId() || getDeviceLock()?.teamId)
+  );
   const [pendingQrCode, setPendingQrCode] = useState<string | null>(() => {
     const params = new URLSearchParams(window.location.search);
     return params.get('code');
@@ -82,12 +97,17 @@ export function App() {
     setOverrides(loadedOverrides);
     setRegistrationOpen(loadedRegOpen);
 
-    // If a persisted team ID was deleted externally, fall back cleanly to hero registration
-    const storedId = getStoredActiveTeamId();
+    const currentLock = getDeviceLock();
+    setDeviceLockState(currentLock);
+
+    const storedId = getStoredActiveTeamId() || currentLock?.teamId || null;
     if (storedId && !loadedTeams.some((t) => t.id === storedId)) {
       setActiveTeamId(null);
       setStoredActiveTeamId(null);
       setShowLandingHero(true);
+    } else if (!getStoredActiveTeamId() && currentLock && loadedTeams.some((t) => t.id === currentLock.teamId)) {
+      setActiveTeamId(currentLock.teamId);
+      setStoredActiveTeamId(currentLock.teamId);
     }
   }, []);
 
@@ -119,9 +139,12 @@ export function App() {
   };
 
   const handleStartSquad = async (name: string, memberTag: string, emblem: SquadEmblemId) => {
-    const isAllowed =
-      registrationOpen || name.trim().toLowerCase() === EVENT_INFO.secretBypassSquadName.toLowerCase();
-    if (!isAllowed) return;
+    const isAdminBypass = isAdminSquadName(name);
+    if (!registrationOpen && !isAdminBypass) return;
+
+    // One-device-once lock enforcement (admin0011 always bypassed!)
+    const existingLock = getDeviceLock();
+    if (existingLock && !isAdminBypass) return;
 
     const newTeam: TeamRecord = {
       id: generateTeamId(),
@@ -132,13 +155,28 @@ export function App() {
       completedAt: null,
       completedStations: [],
       hintsUsed: {},
+      stationStartedAt: {},
+      stationPointsEarned: {},
       score: 0,
       verificationCode: generateVerificationCode(),
       prizeClaimed: false,
       gateUnlocked: false,
     };
+
     await upsertTeam(newTeam);
     setStoredActiveTeamId(newTeam.id);
+
+    // Permanently bind this device to this single squad unless using admin0011
+    if (!isAdminBypass) {
+      const lockRec: DeviceLockRecord = {
+        teamId: newTeam.id,
+        teamName: newTeam.name,
+        lockedAt: Date.now(),
+      };
+      setDeviceLock(lockRec);
+      setDeviceLockState(lockRec);
+    }
+
     setTeams((prev) => sortTeamsForLeaderboard([...prev.filter((t) => t.id !== newTeam.id), newTeam]));
     setActiveTeamId(newTeam.id);
     setShowLandingHero(false);
@@ -158,20 +196,54 @@ export function App() {
     await loadData();
   };
 
-  const handleSolveStation = async (station: StationConfig) => {
+  const handleStartStation = async (stationId: string) => {
     if (!activeTeam) return;
-    if (activeTeam.completedStations.includes(station.id)) return;
+    if (activeTeam.stationStartedAt?.[stationId]) return;
+    const updated: TeamRecord = {
+      ...activeTeam,
+      stationStartedAt: {
+        ...(activeTeam.stationStartedAt || {}),
+        [stationId]: Date.now(),
+      },
+    };
+    setTeams((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
+    await upsertTeam(updated);
+    await loadData();
+  };
+
+  const handleSolveStation = async (station: StationConfig): Promise<number> => {
+    if (!activeTeam) return 0;
+    if (activeTeam.completedStations.includes(station.id)) {
+      return activeTeam.stationPointsEarned?.[station.id] ?? station.points;
+    }
+
+    const now = Date.now();
+    const startedAt = activeTeam.stationStartedAt?.[station.id] ?? now;
+    const { currentPoints } = calculateStationReward(station, startedAt, now);
 
     const nextCompleted = [...activeTeam.completedStations, station.id];
     const isNowComplete = nextCompleted.length >= stations.length;
     const updated: TeamRecord = {
       ...activeTeam,
       completedStations: nextCompleted,
-      score: activeTeam.score + station.points,
-      completedAt: isNowComplete ? Date.now() : activeTeam.completedAt,
+      stationStartedAt: {
+        ...(activeTeam.stationStartedAt || {}),
+        [station.id]: startedAt,
+      },
+      stationPointsEarned: {
+        ...(activeTeam.stationPointsEarned || {}),
+        [station.id]: currentPoints,
+      },
+      score: activeTeam.score + currentPoints,
+      completedAt: isNowComplete ? now : activeTeam.completedAt,
     };
+
+    setTeams((prev) =>
+      sortTeamsForLeaderboard(prev.map((t) => (t.id === updated.id ? updated : t)))
+    );
     await upsertTeam(updated);
     await loadData();
+    return currentPoints;
   };
 
   const handleUseHint = async (stationId: string) => {
@@ -184,6 +256,7 @@ export function App() {
       hintsUsed: { ...activeTeam.hintsUsed, [stationId]: currentCount + 1 },
       score: Math.max(0, activeTeam.score - penalty),
     };
+    setTeams((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
     await upsertTeam(updated);
     await loadData();
   };
@@ -210,6 +283,11 @@ export function App() {
     setShowLandingHero(true);
     setTeams([]);
     await loadData();
+  };
+
+  const handleResetDeviceLock = () => {
+    clearDeviceLock();
+    setDeviceLockState(null);
   };
 
   const handleToggleRegistration = async () => {
@@ -253,6 +331,8 @@ export function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const canSwitchSquad = activeTeam ? isAdminSquadName(activeTeam.name) : true;
+
   return (
     <div className="tv-app-shell">
       <div className="tv-light-beams" aria-hidden="true" />
@@ -260,7 +340,7 @@ export function App() {
       {showIntro && <CRTIntro onEnter={handleCloseIntro} />}
       <EraWarpTransition era={warpingEra} />
 
-      {/* Sticky Top Navigation Bar */}
+      {/* Sticky Top Navigation Bar with Prominent Debate Club Logo */}
       <header className="tv-navbar">
         <div className="tv-navbar-inner">
           <button
@@ -273,14 +353,18 @@ export function App() {
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
           >
-            <TimeVerseLogo width={104} compact animated className="tv-nav-logo" />
+            <div className="tv-debate-top-crest">
+              <DebateClubIcon size={36} className="tv-debate-top-logo" />
+              <div className="tv-debate-top-text">
+                <span className="tv-debate-top-kicker">BY GUTECH</span>
+                <span className="tv-debate-top-name">DEBATE CLUB</span>
+              </div>
+            </div>
+            <div className="tv-brand-divider tv-brand-divider-always" />
+            <TimeVerseLogo width={96} compact animated className="tv-nav-logo" />
             <div className="tv-brand-divider" />
             <div className="tv-brand-partners">
-              <SquadUpLockup scale={0.76} />
-              <span className="tv-debate-micro-tag">
-                <DebateClubIcon size={13} />
-                Debate Club Original
-              </span>
+              <SquadUpLockup scale={0.74} />
             </div>
           </button>
 
@@ -360,6 +444,7 @@ export function App() {
             activeTeam={activeTeam}
             totalStations={stations.length}
             registrationOpen={registrationOpen}
+            deviceLock={deviceLock}
             onStartSquad={handleStartSquad}
             onResumeHunt={(era) => {
               setShowLandingHero(false);
@@ -378,8 +463,10 @@ export function App() {
             stations={stations}
             activeEra={activeEra}
             pendingQrCode={pendingQrCode}
+            canSwitchSquad={canSwitchSquad}
             onClearPendingQr={handleClearPendingQr}
             onUnlockGate={handleUnlockGate}
+            onStartStation={handleStartStation}
             onSelectEra={(era) => {
               if (era !== activeEra) triggerEraWarp(era);
             }}
@@ -390,6 +477,7 @@ export function App() {
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
             onSwitchSquad={() => {
+              if (!canSwitchSquad) return;
               setActiveTeamId(null);
               setStoredActiveTeamId(null);
               setShowLandingHero(true);
@@ -413,7 +501,9 @@ export function App() {
             teams={teams}
             stations={stations}
             registrationOpen={registrationOpen}
+            deviceLock={deviceLock}
             onToggleRegistration={handleToggleRegistration}
+            onResetDeviceLock={handleResetDeviceLock}
             onTogglePrizeClaimed={handleTogglePrizeClaimed}
             onDeleteTeam={handleDeleteTeam}
             onDeleteAllTeams={handleDeleteAllTeams}
@@ -423,7 +513,7 @@ export function App() {
         )}
       </main>
 
-      {/* Site Footer with Subtle Debate Club Credit */}
+      {/* Site Footer with Official Debate Club Logo */}
       <footer className="tv-site-footer">
         <div className="tv-footer-inner">
           <div className="tv-gradient-rule" />
@@ -438,7 +528,7 @@ export function App() {
             </div>
 
             <div className="tv-footer-debate-note">
-              <DebateClubIcon size={17} />
+              <DebateClubIcon size={24} />
               <span>
                 Scavenger Hunt · <strong>{EVENT_INFO.debateCredit}</strong>
               </span>

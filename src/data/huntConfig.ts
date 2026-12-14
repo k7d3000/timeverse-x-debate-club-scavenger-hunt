@@ -27,8 +27,8 @@ export const EVENT_INFO = {
 };
 
 export const SQUAD_EMBLEMS: { id: SquadEmblemId; label: string }[] = [
+  { id: 'debate', label: 'Debate Club' },
   { id: 'hourglass', label: 'Hourglass' },
-  { id: 'debate', label: 'Debate' },
   { id: 'cassette', label: 'Retro' },
   { id: 'gamepad', label: 'Gamer' },
   { id: 'cyber', label: 'Future' },
@@ -90,10 +90,53 @@ export const ERAS: EraMetadata[] = [
 ];
 
 /**
- * DEFAULT SCAVENGER HUNT STATIONS
- * Edit these directly in code OR update them live via the Organizer Admin Panel!
+ * Compute live decayed points for a mission based on how long ago the squad started it.
+ * - Full max points during the first `decayIntervalMinutes`.
+ * - Every full `decayIntervalMinutes` elapsed after that deducts `decayPenalty`.
+ * - Never drops below `station.minPoints`.
+ */
+export function calculateStationReward(
+  station: StationConfig,
+  startedAtMs: number | undefined,
+  nowMs: number = Date.now()
+): {
+  currentPoints: number;
+  elapsedMs: number;
+  penaltiesApplied: number;
+  msUntilNextDrop: number | null;
+} {
+  if (!startedAtMs) {
+    return {
+      currentPoints: station.points,
+      elapsedMs: 0,
+      penaltiesApplied: 0,
+      msUntilNextDrop: station.decayIntervalMinutes * 60 * 1000,
+    };
+  }
+
+  const elapsedMs = Math.max(0, nowMs - startedAtMs);
+  const intervalMs = Math.max(1, station.decayIntervalMinutes) * 60 * 1000;
+  const intervalsPassed = Math.floor(elapsedMs / intervalMs);
+  const rawPoints = station.points - intervalsPassed * station.decayPenalty;
+  const currentPoints = Math.max(station.minPoints, rawPoints);
+  const atFloor = currentPoints <= station.minPoints;
+  const msUntilNextDrop = atFloor ? null : intervalMs - (elapsedMs % intervalMs);
+
+  return {
+    currentPoints,
+    elapsedMs,
+    penaltiesApplied: intervalsPassed,
+    msUntilNextDrop,
+  };
+}
+
+/**
+ * 12 SCAVENGER HUNT MISSIONS (4 per Era: Standard -> Hard -> Extreme/Nightmare!)
+ * Each mission has its own max points, minimum floor, and time-decay penalty.
+ * Organizers can also edit any mission live inside the Admin Panel.
  */
 export const DEFAULT_STATIONS: StationConfig[] = [
+  // ======================= ERA 01 · PAST (4 MISSIONS) =======================
   {
     id: 'past-1',
     era: 'past',
@@ -101,6 +144,7 @@ export const DEFAULT_STATIONS: StationConfig[] = [
     title: 'The Baqala Time Capsule',
     subtitle: 'Campus Checkpoint · Zone 01',
     kind: 'campus_code',
+    difficulty: 'standard',
     zoneLabel: 'Past Zone · Old-Style Baqala & Street Games',
     riddle:
       'Before one-tap delivery apps existed, we counted coins at a wooden counter for nostalgic snacks and classic soda. Track down the Old-Style Baqala in the Past Zone and spot the hidden 6-letter cassette tag taped near the counter.',
@@ -110,36 +154,92 @@ export const DEFAULT_STATIONS: StationConfig[] = [
       'Look for the TimeVerse Debate Club QR/sticker tag right beside the Old-Style Baqala menu board.',
     ],
     points: 200,
+    minPoints: 60,
+    decayIntervalMinutes: 5,
+    decayPenalty: 30,
     successFact:
-      'Artifact 01 recovered! Fun debate prompt: Did growing up before smartphones make childhood friendships stronger?',
+      'Artifact 01 recovered! Debate spark: Did growing up before smartphones build stronger friendships?',
   },
   {
     id: 'past-2',
     era: 'past',
     order: 2,
-    title: 'TimeVision VHS Signal Lock',
-    subtitle: 'Interactive Retro Mini-Game',
+    title: 'TimeVision Signal Tuner',
+    subtitle: 'Interactive Radio & VHS Mini-Game',
     kind: 'minigame',
+    difficulty: 'standard',
     miniGameId: 'past_vhs',
     zoneLabel: 'Past Zone · Retro Arcade & Classic Photo Booth',
     riddle:
-      'A corrupted TimeVision VHS tape from the 90s is jamming the portal to the Present! Tune the analog dial to clear the static and unlock 3 nostalgia trivia seals.',
+      'A corrupted 1996 TimeVision radio broadcast is drowning in static! Tune the analog dial until the muffled voice snaps crystal clear, then break 3 nostalgia trivia seals.',
     passcode: 'VHS90S',
     hints: [
-      'Slowly sweep the frequency slider until the audio bars peak green around 98.4 MHz.',
-      'For the nostalgia cartridge check, think SpaceToon classics, iconic retro consoles, and TimeVerse event details.',
+      'Enable audio and sweep the slider until the amber oscilloscope matches the green wave around 98.4 MHz.',
+      'Think SpaceToon planets, the Old-Style Baqala, and the Squad Up Past gaming headliner.',
     ],
-    points: 250,
+    points: 260,
+    minPoints: 80,
+    decayIntervalMinutes: 4,
+    decayPenalty: 40,
     successFact:
-      'Signal locked! The Past Era stamp is permanently burned into your TimeVerse Passport.',
+      'Broadcast locked! The 1996 tape reel is permanently stamped to your passport.',
   },
+  {
+    id: 'past-3',
+    era: 'past',
+    order: 3,
+    title: 'The 16-Bit Cipher Cartridge',
+    subtitle: 'Cryptic Retro Decryption',
+    kind: 'campus_code',
+    difficulty: 'hard',
+    zoneLabel: 'Past Zone · Retro Console & Arcade',
+    riddle:
+      'A scratched 16-bit cartridge label was encrypted by shifting every letter +3 steps forward in the alphabet: "V H J D". Decode the legendary 4-letter 90s console maker, then immediately attach the 2-digit year the very first Sony PlayStation launched in Japan.',
+    passcode: 'SEGA94',
+    hints: [
+      'Shift each letter of V-H-J-D backwards by 3 positions in the alphabet (V -> S, ...).',
+      'The original PlayStation (PS1) debuted in Japan in December 1994 — append those last 2 digits.',
+    ],
+    points: 420,
+    minPoints: 110,
+    decayIntervalMinutes: 5,
+    decayPenalty: 55,
+    successFact:
+      'Cartridge decrypted! Few squads remember 1990s console history under the clock.',
+  },
+  {
+    id: 'past-4',
+    era: 'past',
+    order: 4,
+    title: 'The Lost Cassette Paradox',
+    subtitle: 'Extreme Historical & Math Lock',
+    kind: 'campus_code',
+    difficulty: 'nightmare',
+    zoneLabel: 'Past Zone · TimeVault Master Lock',
+    riddle:
+      'FOR CHAMPIONS ONLY. Reconstruct the 6-digit temporal key (A + B) from two lost fragments:\n• Fragment A (4 digits): The exact year Tim Berners-Lee wrote the proposal that invented the World Wide Web at CERN — the very same year the Berlin Wall fell.\n• Fragment B (2 digits): Take the number of planets on SpaceToon’s classic roster (10), multiply by the bit-width of the original Nintendo NES (8), then subtract the atomic number of Lithium (3).',
+    passcode: '198977',
+    hints: [
+      'Fragment A is the landmark late-80s year when both the WWW proposal and the Berlin Wall made history (198_).',
+      'For Fragment B: calculate (10 × 8) − 3, then concatenate Fragment A and Fragment B with no spaces.',
+    ],
+    points: 750,
+    minPoints: 160,
+    decayIntervalMinutes: 6,
+    decayPenalty: 80,
+    successFact:
+      'NIGHTMARE CLEARED! You cracked the Past Era’s hardest historical vault!',
+  },
+
+  // ======================= ERA 02 · PRESENT (4 MISSIONS) =======================
   {
     id: 'present-1',
     era: 'present',
-    order: 3,
+    order: 5,
     title: 'MDK Pit-Lane Checkpoint',
     subtitle: 'Campus Checkpoint · Zone 02',
     kind: 'campus_code',
+    difficulty: 'standard',
     zoneLabel: 'Present Zone · MDK Racing & PS5 Arena',
     riddle:
       'Where tires spin, controllers clash in Overcooked 2, and the crowd lives strictly in the now. Find the Debate Club checkpoint marker near the MDK Racing / PS5 Free Play lane to claim the Present key.',
@@ -149,36 +249,92 @@ export const DEFAULT_STATIONS: StationConfig[] = [
       'Check the TimeVerse banner stand next to MDK Racing & PlayStation 5 free play.',
     ],
     points: 200,
+    minPoints: 60,
+    decayIntervalMinutes: 5,
+    decayPenalty: 30,
     successFact:
-      'Checkpoint cleared! Next up: prove your wit under pressure in the Debate Club Buzzer Battle.',
+      'Pit-lane cleared! Keep moving before the clock eats into your next bonus.',
   },
   {
     id: 'present-2',
     era: 'present',
-    order: 4,
+    order: 6,
     title: 'Buzzer Battle: Rhetoric Reflex',
-    subtitle: 'Interactive Debate × Present Mini-Game',
+    subtitle: '3-Round Time-Check + Debate Buzzer',
     kind: 'minigame',
+    difficulty: 'hard',
     miniGameId: 'present_buzzer',
     zoneLabel: 'Present Zone · Buzzer Battle Stage',
     riddle:
-      'Step up to the GUtech Debate Club Buzzer! Beat the clock across 3 rapid-fire logic & modern-era challenge rounds to overload the Present beacon and unlock the Future.',
+      'First prove you belong to the Present by passing a 3-round visual Time-Check grid. Then step up to the GUtech Debate Club Buzzer and survive 3 timed logical fallacy & rebuttal speed rounds!',
     passcode: 'BUZZER',
     hints: [
-      'Read each quick argument carefully — spot the clean rebuttal or logical fallacy before the pink timer drains.',
-      'You can retry as many times as you need with zero lockout penalty!',
+      'In the 3×3 visual grids, select EVERY matching square (3 per round) and no extras before pressing Verify.',
+      'In the Buzzer Battle, watch for Bandwagon (Ad Populum) and Red Herring fallacies!',
     ],
-    points: 250,
+    points: 340,
+    minPoints: 95,
+    decayIntervalMinutes: 4,
+    decayPenalty: 45,
     successFact:
-      'Order in the hall! You crushed the Buzzer Battle and earned the Present Era stamp.',
+      'Order in the hall! You proved you are human AND dominated the Debate Club Buzzer.',
   },
+  {
+    id: 'present-3',
+    era: 'present',
+    order: 7,
+    title: 'The Round-Robin Rhetoric Equation',
+    subtitle: 'Tournament Math & Debate Theory',
+    kind: 'campus_code',
+    difficulty: 'hard',
+    zoneLabel: 'Present Zone · Squad Up Tournament Desk',
+    riddle:
+      'Four GUtech squads play a single round-robin tournament where every team faces every other team exactly once (3 pts for a win, 1 pt each for a draw, 0 for a loss). At the end, the sum of ALL four teams’ points is 16. Take the exact number of DRAWN matches and attach the 5-letter Greek rhetorical pillar of speaker credibility (e.g., Pathos / Logos / _____).',
+    passcode: '2ETHOS',
+    hints: [
+      '4 teams playing each other once = 6 total matches. Each decisive win adds 3 total points across the table; each draw adds 2.',
+      'Max total points with 0 draws is 18. How many draws bring 18 down to 16? Pair that digit with ETHOS.',
+    ],
+    points: 460,
+    minPoints: 120,
+    decayIntervalMinutes: 5,
+    decayPenalty: 55,
+    successFact:
+      'Sharp deduction! Pure tournament combinatorics + classical debate rhetoric.',
+  },
+  {
+    id: 'present-4',
+    era: 'present',
+    order: 8,
+    title: 'The Devil’s Advocate Vault',
+    subtitle: 'Extreme Multi-Layer Cryptogram',
+    kind: 'campus_code',
+    difficulty: 'nightmare',
+    zoneLabel: 'Present Zone · Debate Master Vault',
+    riddle:
+      'EXTREME CHALLENGE. Assemble the 6-digit vault key X-Y-Z (two digits each):\n• X: Convert the 8-bit binary byte 00101010 into decimal.\n• Y: The 2nd Perfect Number in mathematics (equal to the sum of its proper divisors; the 1st is 6).\n• Z: Take the exact duration of TIMEVERSE in minutes (3 PM – 9 PM = 360), divide by the number of eras (3), subtract the ASCII decimal value of uppercase "A" (65), then add 4.',
+    passcode: '422859',
+    hints: [
+      'Binary 00101010 = 32 + 8 + 2. The 2nd perfect number sits between 20 and 30 (1+2+4+7+14).',
+      'For Z: (360 ÷ 3) − 65 + 4 = 59. Put X, Y, and Z together as 6 digits with no hyphens.',
+    ],
+    points: 800,
+    minPoints: 170,
+    decayIntervalMinutes: 6,
+    decayPenalty: 85,
+    successFact:
+      'UNBELIEVABLE! You dismantled the Devil’s Advocate Vault under live pressure!',
+  },
+
+  // ======================= ERA 03 · FUTURE (4 MISSIONS) =======================
   {
     id: 'future-1',
     era: 'future',
-    order: 5,
+    order: 9,
     title: 'The Automaton Nexus',
     subtitle: 'Campus Checkpoint · Zone 03',
     kind: 'campus_code',
+    difficulty: 'standard',
     zoneLabel: 'Future Zone · Robot Exhibition & VR Portal',
     riddle:
       'Steel limbs wave, headsets bend reality, and algorithms paint new worlds. Locate the glowing cyan cipher card stationed beside the Robot Exhibition & VR Gaming arena.',
@@ -188,28 +344,81 @@ export const DEFAULT_STATIONS: StationConfig[] = [
       'Spot the cyan-bordered TimeVerse card at the Future Tech Showcase booth.',
     ],
     points: 200,
+    minPoints: 60,
+    decayIntervalMinutes: 5,
+    decayPenalty: 30,
     successFact:
-      'Neural handshake accepted! One final override stands between your squad and TimeVerse mastery.',
+      'Neural handshake accepted! Deeper systems in the Future core await.',
   },
   {
     id: 'future-2',
     era: 'future',
-    order: 6,
+    order: 10,
     title: 'Chronos Portal Override',
-    subtitle: 'Interactive Future Mini-Game',
+    subtitle: 'Interactive Orbital & Quantum Mini-Game',
     kind: 'minigame',
+    difficulty: 'hard',
     miniGameId: 'future_quantum',
     zoneLabel: 'Future Zone · Chronos Terminal',
     riddle:
-      'Stabilize the TimeVerse core! Align the 3 drifting orbital rings to 0° North, then mirror the 4-pulse Quantum Node transmission to generate your Debate Club Victory Pass.',
+      'Stabilize the TimeVerse core! Align the 3 drifting orbital rings to 0° North, then mirror the 4-pulse Quantum Node transmission before the temporal window decays.',
     passcode: 'CHRONOS',
     hints: [
-      'Tap each orbital ring button until all three notches snap to the top (12 o’clock) and turn emerald green.',
-      'Watch the glowing cyan nodes flash in Phase 2, then tap them back in the exact same order.',
+      'Tap each orbital ring button until all three notches snap to 12 o’clock (0°) and glow emerald green.',
+      'Watch the glowing cyan nodes flash in Phase 2, then tap them back in exact order.',
     ],
-    points: 300,
+    points: 380,
+    minPoints: 100,
+    decayIntervalMinutes: 4,
+    decayPenalty: 50,
     successFact:
-      'Timeline stabilized! Head straight to the GUtech Debate Club Booth and flash your Victory Pass.',
+      'Portal core stabilized! Ready for raw machine-code decryption?',
+  },
+  {
+    id: 'future-3',
+    era: 'future',
+    order: 11,
+    title: 'Turing’s Hex Transmission',
+    subtitle: 'Hex-to-ASCII Cyber Decryption',
+    kind: 'campus_code',
+    difficulty: 'hard',
+    zoneLabel: 'Future Zone · AI & Future Tech Showcase',
+    riddle:
+      'An autonomous GUtech drone intercepted an 8-byte hexadecimal transmission from the future:\n4F  4D  41  4E  32  30  34  30\nTranslate every hexadecimal byte into its exact ASCII character (no spaces) to unlock Oman’s futuristic blueprint.',
+    passcode: 'OMAN2040',
+    hints: [
+      'In ASCII hex, 41 = A, 4D = M, 4E = N, 4F = O. Meanwhile 30 = "0", 32 = "2", 34 = "4".',
+      'Think of Oman’s landmark national future vision — 4 uppercase letters followed by 4 digits.',
+    ],
+    points: 480,
+    minPoints: 120,
+    decayIntervalMinutes: 5,
+    decayPenalty: 60,
+    successFact:
+      'Transmission decoded: OMAN2040! One ultimate Nightmare cipher remains.',
+  },
+  {
+    id: 'future-4',
+    era: 'future',
+    order: 12,
+    title: 'The Singularity Axiom',
+    subtitle: 'Final Boss · Extreme Cipher & Number Theory',
+    kind: 'campus_code',
+    difficulty: 'nightmare',
+    zoneLabel: 'Future Zone · Singularity Apex Lock',
+    riddle:
+      'THE FINAL BOSS. Few squads in GUtech will ever crack this without hints:\n1) Apply the Atbash mirror cipher (A↔Z, B↔Y, C↔X, ..., M↔N) to this 7-letter intercepted word: "K Z I Z W L C".\n2) Immediately append the single-digit digital root (sum the digits repeatedly until one digit remains) of 3²⁰²⁶ (3 raised to the power 2026).',
+    passcode: 'PARADOX9',
+    hints: [
+      'Atbash flips each letter across the alphabet: K(11th) ↔ P(16th), Z ↔ A, I(9th) ↔ R(18th)... spells a classic time-travel word!',
+      'Don’t try to compute 3²⁰²⁶ on a calculator! Every positive multiple of 9 (including 3² = 9, 3³ = 27, 3²⁰²⁶) has the exact same digital root: 9.',
+    ],
+    points: 900,
+    minPoints: 180,
+    decayIntervalMinutes: 7,
+    decayPenalty: 95,
+    successFact:
+      'SINGULARITY CONQUERED! You have earned legendary status in the GUtech Debate Club TimeVerse.',
   },
 ];
 
