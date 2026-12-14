@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { calculateStationReward, ERAS, EVENT_INFO } from '../data/huntConfig';
+import { triggerAnswerFeedback } from '../lib/soundFx';
 import type { DifficultyTier, EraId, StationConfig, TeamRecord } from '../types/hunt';
 import {
   CheckStampIcon,
@@ -66,6 +67,8 @@ export const ScavengerHuntView: React.FC<ScavengerHuntViewProps> = ({
 }) => {
   const [codeInputs, setCodeInputs] = useState<Record<string, string>>({});
   const [feedback, setFeedback] = useState<Record<string, { type: 'error' | 'success'; msg: string }>>({});
+  const [cardFlash, setCardFlash] = useState<Record<string, 'correct' | 'wrong'>>({});
+  const [gateFlash, setGateFlash] = useState<'correct' | 'wrong' | null>(null);
   const [activeMiniGameStation, setActiveMiniGameStation] = useState<StationConfig | null>(null);
   const [nowTick, setNowTick] = useState(Date.now());
   const [gateBlanks, setGateBlanks] = useState<[string, string, string]>(['', '', '']);
@@ -75,6 +78,17 @@ export const ScavengerHuntView: React.FC<ScavengerHuntViewProps> = ({
   const isGateUnlocked = Boolean(team.gateUnlocked) || team.completedStations.length > 0;
   const isCompleted = team.completedStations.length >= stations.length;
   const elapsedMs = (team.completedAt ?? nowTick) - team.startedAt;
+
+  const flashStationCard = (stationId: string, kind: 'correct' | 'wrong') => {
+    setCardFlash((prev) => ({ ...prev, [stationId]: kind }));
+    window.setTimeout(() => {
+      setCardFlash((prev) => {
+        const next = { ...prev };
+        delete next[stationId];
+        return next;
+      });
+    }, 620);
+  };
 
   const handleGateSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -86,8 +100,13 @@ export const ScavengerHuntView: React.FC<ScavengerHuntViewProps> = ({
       normalized[2] === expected[2]
     ) {
       setGateError('');
+      setGateFlash('correct');
+      triggerAnswerFeedback('victory');
       onUnlockGate();
     } else {
+      setGateFlash('wrong');
+      triggerAnswerFeedback('wrong');
+      window.setTimeout(() => setGateFlash(null), 500);
       setGateError(
         'Not quite! Check the GUtech Debate Club WhatsApp group description and fill in all 3 missing words.'
       );
@@ -110,6 +129,8 @@ export const ScavengerHuntView: React.FC<ScavengerHuntViewProps> = ({
       onSelectEra(matched.era);
       if (!team.completedStations.includes(matched.id)) {
         onSolveStation(matched).then((awarded) => {
+          triggerAnswerFeedback('correct');
+          flashStationCard(matched.id, 'correct');
           setFeedback((prev) => ({
             ...prev,
             [matched.id]: {
@@ -171,6 +192,8 @@ export const ScavengerHuntView: React.FC<ScavengerHuntViewProps> = ({
     e.preventDefault();
     const entered = (codeInputs[station.id] || '').trim().toUpperCase();
     if (!entered) {
+      triggerAnswerFeedback('wrong');
+      flashStationCard(station.id, 'wrong');
       setFeedback((prev) => ({
         ...prev,
         [station.id]: { type: 'error', msg: 'Enter the answer or booth code first.' },
@@ -179,7 +202,10 @@ export const ScavengerHuntView: React.FC<ScavengerHuntViewProps> = ({
     }
 
     if (entered === station.passcode.trim().toUpperCase()) {
+      const willCompleteHunt = team.completedStations.length + 1 >= stations.length;
       const awarded = await onSolveStation(station);
+      triggerAnswerFeedback(willCompleteHunt ? 'victory' : 'correct');
+      flashStationCard(station.id, 'correct');
       setFeedback((prev) => ({
         ...prev,
         [station.id]: {
@@ -188,6 +214,8 @@ export const ScavengerHuntView: React.FC<ScavengerHuntViewProps> = ({
         },
       }));
     } else {
+      triggerAnswerFeedback('wrong');
+      flashStationCard(station.id, 'wrong');
       setFeedback((prev) => ({
         ...prev,
         [station.id]: {
@@ -335,7 +363,10 @@ export const ScavengerHuntView: React.FC<ScavengerHuntViewProps> = ({
 
       {/* MISSION 00: WHATSAPP DEBATE CLUB GATEKEEPER (Unlocks all 12 Puzzles) */}
       {!isGateUnlocked ? (
-        <section className="gate-card" id="whatsapp-unlock-gate">
+        <section
+          className={`gate-card ${gateFlash ? `answer-flash-${gateFlash}` : ''}`}
+          id="whatsapp-unlock-gate"
+        >
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 14 }}>
             <span className="font-pixel" style={{ fontSize: '0.68rem', color: '#4ade80' }}>
               MISSION 00 · UNLOCK ALL 12 PUZZLES
@@ -509,7 +540,7 @@ export const ScavengerHuntView: React.FC<ScavengerHuntViewProps> = ({
                     key={station.id}
                     className={`station-card ${solved ? 'solved' : ''} ${
                       station.difficulty === 'nightmare' && !solved ? 'nightmare-card' : ''
-                    }`}
+                    } ${cardFlash[station.id] ? `answer-flash-${cardFlash[station.id]}` : ''}`}
                   >
                     <div className="station-head">
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
@@ -706,6 +737,9 @@ export const ScavengerHuntView: React.FC<ScavengerHuntViewProps> = ({
               <PastVHSGame
                 onClose={() => setActiveMiniGameStation(null)}
                 onSuccess={() => {
+                  const willComplete = team.completedStations.length + 1 >= stations.length;
+                  triggerAnswerFeedback(willComplete ? 'victory' : 'correct');
+                  flashStationCard(activeMiniGameStation.id, 'correct');
                   onSolveStation(activeMiniGameStation);
                   setActiveMiniGameStation(null);
                 }}
@@ -715,6 +749,9 @@ export const ScavengerHuntView: React.FC<ScavengerHuntViewProps> = ({
               <PresentBuzzerGame
                 onClose={() => setActiveMiniGameStation(null)}
                 onSuccess={() => {
+                  const willComplete = team.completedStations.length + 1 >= stations.length;
+                  triggerAnswerFeedback(willComplete ? 'victory' : 'correct');
+                  flashStationCard(activeMiniGameStation.id, 'correct');
                   onSolveStation(activeMiniGameStation);
                   setActiveMiniGameStation(null);
                 }}
@@ -724,6 +761,9 @@ export const ScavengerHuntView: React.FC<ScavengerHuntViewProps> = ({
               <FutureQuantumGame
                 onClose={() => setActiveMiniGameStation(null)}
                 onSuccess={() => {
+                  const willComplete = team.completedStations.length + 1 >= stations.length;
+                  triggerAnswerFeedback(willComplete ? 'victory' : 'correct');
+                  flashStationCard(activeMiniGameStation.id, 'correct');
                   onSolveStation(activeMiniGameStation);
                   setActiveMiniGameStation(null);
                 }}

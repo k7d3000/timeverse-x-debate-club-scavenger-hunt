@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { triggerAnswerFeedback } from '../../lib/soundFx';
 import {
   CassetteIcon,
   CyberCubeIcon,
@@ -178,6 +179,7 @@ export const PresentBuzzerGame: React.FC<PresentBuzzerGameProps> = ({ onSuccess,
       setTimeLeft((prev) => {
         if (prev <= 0.1) {
           setStatus('timeout');
+          triggerAnswerFeedback('wrong');
           return 0;
         }
         return Math.max(0, Number((prev - 0.1).toFixed(1)));
@@ -204,6 +206,7 @@ export const PresentBuzzerGame: React.FC<PresentBuzzerGameProps> = ({ onSuccess,
       expectedIds.length === chosen.length && expectedIds.every((id, idx) => id === chosen[idx]);
 
     if (exactMatch) {
+      triggerAnswerFeedback('correct');
       setTileError('');
       setPickedTiles([]);
       if (tileRoundIdx + 1 < TILE_CHECK_ROUNDS.length) {
@@ -213,6 +216,7 @@ export const PresentBuzzerGame: React.FC<PresentBuzzerGameProps> = ({ onSuccess,
         setTimeLeft(ROUND_SECONDS);
       }
     } else {
+      triggerAnswerFeedback('wrong');
       setTileError(
         `Almost! Select ALL ${expectedIds.length} tiles matching "${currentTileRound.title}" and no extra squares.`
       );
@@ -224,6 +228,7 @@ export const PresentBuzzerGame: React.FC<PresentBuzzerGameProps> = ({ onSuccess,
     setSelectedIdx(idx);
     const round = BUZZER_ROUNDS[roundIdx];
     if (idx === round.correctIdx) {
+      triggerAnswerFeedback('correct');
       window.setTimeout(() => {
         if (roundIdx + 1 < BUZZER_ROUNDS.length) {
           setRoundIdx((r) => r + 1);
@@ -234,6 +239,7 @@ export const PresentBuzzerGame: React.FC<PresentBuzzerGameProps> = ({ onSuccess,
         }
       }, 500);
     } else {
+      triggerAnswerFeedback('wrong');
       setStatus('wrong');
     }
   };

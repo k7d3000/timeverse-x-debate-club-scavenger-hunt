@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { triggerAnswerFeedback } from '../../lib/soundFx';
 import { CassetteIcon } from '../Icons';
 
 interface PastVHSGameProps {
@@ -328,6 +329,7 @@ export const PastVHSGame: React.FC<PastVHSGameProps> = ({ onSuccess, onClose }) 
     setSelectedIdx(idx);
     const currentQ = RETRO_QUESTIONS[qIndex];
     if (idx === currentQ.correctIdx) {
+      triggerAnswerFeedback('correct');
       setWrongMsg('');
       window.setTimeout(() => {
         if (qIndex + 1 < RETRO_QUESTIONS.length) {
@@ -338,6 +340,7 @@ export const PastVHSGame: React.FC<PastVHSGameProps> = ({ onSuccess, onClose }) 
         }
       }, 480);
     } else {
+      triggerAnswerFeedback('wrong');
       setWrongMsg('Static interference! Rewind that thought and pick another answer.');
       window.setTimeout(() => {
         setSelectedIdx(null);

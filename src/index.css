@@ -2658,6 +2658,91 @@ a {
 }
 
 /* ==========================================================================
+   RIGHT (GREEN) & WRONG (RED) ANSWER VISUAL EFFECTS
+   ========================================================================== */
+
+.tv-answer-screen-flash {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  pointer-events: none;
+  contain: strict;
+  will-change: opacity;
+}
+
+.tv-answer-screen-flash.correct {
+  background: radial-gradient(
+    ellipse 85% 75% at 50% 50%,
+    rgba(74, 222, 128, 0.06) 35%,
+    rgba(74, 222, 128, 0.34) 100%
+  );
+  box-shadow: inset 0 0 90px rgba(74, 222, 128, 0.72);
+  animation: tvScreenFlashFade 0.56s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.tv-answer-screen-flash.wrong {
+  background: radial-gradient(
+    ellipse 85% 75% at 50% 50%,
+    rgba(251, 113, 133, 0.08) 35%,
+    rgba(251, 113, 133, 0.42) 100%
+  );
+  box-shadow: inset 0 0 95px rgba(251, 113, 133, 0.8);
+  animation: tvScreenFlashFade 0.52s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.answer-flash-correct {
+  animation: tvCardCorrectPulse 0.6s ease !important;
+  border-color: rgba(74, 222, 128, 0.9) !important;
+}
+
+.answer-flash-wrong {
+  animation: tvCardWrongShake 0.46s ease !important;
+  border-color: rgba(251, 113, 133, 0.92) !important;
+}
+
+@keyframes tvScreenFlashFade {
+  0% { opacity: 0; }
+  18% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes tvCardCorrectPulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.75);
+    transform: scale(1);
+  }
+  35% {
+    box-shadow: 0 0 38px 6px rgba(74, 222, 128, 0.52);
+    transform: scale(1.015);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(74, 222, 128, 0);
+    transform: scale(1);
+  }
+}
+
+@keyframes tvCardWrongShake {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+    box-shadow: 0 0 0 0 rgba(251, 113, 133, 0);
+  }
+  18% {
+    transform: translate3d(-8px, 0, 0);
+    box-shadow: 0 0 34px 4px rgba(251, 113, 133, 0.58);
+  }
+  38% {
+    transform: translate3d(8px, 0, 0);
+    box-shadow: 0 0 34px 4px rgba(251, 113, 133, 0.52);
+  }
+  58% {
+    transform: translate3d(-6px, 0, 0);
+  }
+  78% {
+    transform: translate3d(5px, 0, 0);
+  }
+}
+
+/* ==========================================================================
    RESPONSIVE BREAKPOINTS (Tablet + Mobile Phone First-Class Support)
    ========================================================================== */
 

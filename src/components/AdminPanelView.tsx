@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { EVENT_INFO } from '../data/huntConfig';
+import { triggerAnswerFeedback } from '../lib/soundFx';
 import { isSupabaseConfigured } from '../lib/supabaseStore';
 import type { DeviceLockRecord, StationConfig, StationOverride, TeamRecord } from '../types/hunt';
 import { formatElapsed } from './ScavengerHuntView';
@@ -45,10 +46,12 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
   const handleUnlock = (e: React.FormEvent) => {
     e.preventDefault();
     if (pinInput.trim() === EVENT_INFO.adminPin) {
+      triggerAnswerFeedback('correct');
       setUnlocked(true);
       setPinError('');
       setPinInput('');
     } else {
+      triggerAnswerFeedback('wrong');
       setPinError('Incorrect organizer PIN.');
     }
   };

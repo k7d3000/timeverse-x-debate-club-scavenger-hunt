@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { triggerAnswerFeedback } from '../../lib/soundFx';
 import { CyberCubeIcon } from '../Icons';
 
 interface FutureQuantumGameProps {
@@ -71,9 +72,11 @@ export const FutureQuantumGame: React.FC<FutureQuantumGameProps> = ({ onSuccess,
       setUserSeq(updated);
       setMatrixError('');
       if (updated.length === SEQUENCE.length) {
+        triggerAnswerFeedback('correct');
         window.setTimeout(() => onSuccess(), 360);
       }
     } else {
+      triggerAnswerFeedback('wrong');
       setMatrixError('Quantum desync detected! Replaying transmission sequence...');
       window.setTimeout(() => playSequence(), 850);
     }

@@ -30,6 +30,12 @@ import type {
   StationOverride,
   TeamRecord,
 } from './types/hunt';
+import {
+  isSfxMuted,
+  setSfxMuted,
+  subscribeAnswerFeedback,
+  type FeedbackKind,
+} from './lib/soundFx';
 import { CRTIntro } from './components/CRTIntro';
 import { EraWarpTransition } from './components/EraWarpTransition';
 import { HeroLanding } from './components/HeroLanding';
@@ -66,6 +72,8 @@ export function App() {
   const [view, setView] = useState<AppView>('hunt');
   const [activeEra, setActiveEra] = useState<EraId>('past');
   const [warpingEra, setWarpingEra] = useState<EraId | null>(null);
+  const [screenFlash, setScreenFlash] = useState<{ kind: 'correct' | 'wrong'; key: number } | null>(null);
+  const [sfxMuted, setSfxMutedState] = useState<boolean>(() => isSfxMuted());
   const [teams, setTeams] = useState<TeamRecord[]>([]);
   const [overrides, setOverrides] = useState<Record<string, StationOverride>>({});
   const [registrationOpen, setRegistrationOpen] = useState<boolean>(EVENT_INFO.registrationOpenByDefault);
@@ -80,6 +88,20 @@ export function App() {
     const params = new URLSearchParams(window.location.search);
     return params.get('code');
   });
+
+  useEffect(() => {
+    let clearTimer: number | null = null;
+    const unsub = subscribeAnswerFeedback((kind: FeedbackKind) => {
+      const flashType = kind === 'wrong' ? 'wrong' : 'correct';
+      setScreenFlash({ kind: flashType, key: Date.now() + Math.random() });
+      if (clearTimer) window.clearTimeout(clearTimer);
+      clearTimer = window.setTimeout(() => setScreenFlash(null), 580);
+    });
+    return () => {
+      unsub();
+      if (clearTimer) window.clearTimeout(clearTimer);
+    };
+  }, []);
 
   const stations = useMemo(() => mergeStations(overrides), [overrides]);
   const activeTeam = useMemo(
@@ -339,6 +361,13 @@ export function App() {
 
       {showIntro && <CRTIntro onEnter={handleCloseIntro} />}
       <EraWarpTransition era={warpingEra} />
+      {screenFlash && (
+        <div
+          key={screenFlash.key}
+          className={`tv-answer-screen-flash ${screenFlash.kind}`}
+          aria-hidden="true"
+        />
+      )}
 
       {/* Sticky Top Navigation Bar with Prominent Debate Club Logo */}
       <header className="tv-navbar">
@@ -423,6 +452,20 @@ export function App() {
                 </span>
               </button>
             )}
+            <button
+              type="button"
+              id="sfx-toggle-btn"
+              className="tv-crt-replay-btn"
+              onClick={() => {
+                const next = !sfxMuted;
+                setSfxMuted(next);
+                setSfxMutedState(next);
+              }}
+              title={sfxMuted ? 'Unmute Sound Effects' : 'Mute Sound Effects'}
+              aria-label={sfxMuted ? 'Unmute Sound Effects' : 'Mute Sound Effects'}
+            >
+              <span>{sfxMuted ? '🔇' : '🔊'}</span>
+            </button>
             <button
               type="button"
               id="replay-crt-btn"
