@@ -266,61 +266,134 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
               )}
             </div>
 
-            <div className="tv-table-wrap">
-              <table className="tv-table">
-                <thead>
-                  <tr>
-                    <th>SQUAD</th>
-                    <th>PASS CODE</th>
-                    <th>PROGRESS</th>
-                    <th>TIME</th>
-                    <th>PRIZE ACTION</th>
-                  </tr>
-                </thead>
-                <tbody>
+            {filteredTeams.length === 0 ? (
+              <div style={{ textAlign: 'center', padding: 28, color: 'var(--text-muted)', fontSize: '0.9rem' }}>
+                {teams.length === 0 ? 'No teams registered right now.' : 'No teams match your search.'}
+              </div>
+            ) : (
+              <>
+                {/* Desktop Table */}
+                <div className="tv-table-wrap admin-desktop-table">
+                  <table className="tv-table">
+                    <thead>
+                      <tr>
+                        <th>SQUAD</th>
+                        <th>PASS CODE</th>
+                        <th>PROGRESS</th>
+                        <th>TIME</th>
+                        <th>ACTIONS</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filteredTeams.map((team) => (
+                        <tr key={team.id}>
+                          <td>
+                            <strong>{team.name}</strong>
+                            {team.memberTag && (
+                              <div className="font-mono" style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                                {team.memberTag}
+                              </div>
+                            )}
+                          </td>
+                          <td className="font-mono" style={{ color: 'var(--present-bright)', fontWeight: 700 }}>
+                            {team.verificationCode}
+                          </td>
+                          <td className="font-mono">
+                            {team.completedStations.length}/{stations.length} · {team.score} pts
+                          </td>
+                          <td className="font-mono" style={{ color: 'var(--text-secondary)' }}>
+                            {formatElapsed((team.completedAt ?? Date.now()) - team.startedAt)}
+                          </td>
+                          <td>
+                            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                              <button
+                                type="button"
+                                className={`tv-btn tv-btn-sm ${team.prizeClaimed ? 'tv-btn-future' : 'tv-btn-ghost'}`}
+                                onClick={() => onTogglePrizeClaimed(team)}
+                              >
+                                {team.prizeClaimed ? 'Claimed ✓' : 'Mark Claimed'}
+                              </button>
+                              <button
+                                type="button"
+                                id={`admin-remove-team-${team.id}`}
+                                className="tv-btn tv-btn-sm"
+                                style={{
+                                  background: 'rgba(251,113,133,0.16)',
+                                  color: '#fecdd3',
+                                  border: '1px solid rgba(251,113,133,0.48)',
+                                }}
+                                onClick={() => onDeleteTeam(team.id)}
+                              >
+                                Remove Team
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* Mobile Phone Cards (so Remove Team is always 1 tap away without horizontal scrolling) */}
+                <div className="admin-team-cards">
                   {filteredTeams.map((team) => (
-                    <tr key={team.id}>
-                      <td>
-                        <strong>{team.name}</strong>
-                        {team.memberTag && (
-                          <div className="font-mono" style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
-                            {team.memberTag}
-                          </div>
-                        )}
-                      </td>
-                      <td className="font-mono" style={{ color: 'var(--present-bright)', fontWeight: 700 }}>
-                        {team.verificationCode}
-                      </td>
-                      <td className="font-mono">
-                        {team.completedStations.length}/{stations.length} · {team.score} pts
-                      </td>
-                      <td className="font-mono" style={{ color: 'var(--text-secondary)' }}>
-                        {formatElapsed((team.completedAt ?? Date.now()) - team.startedAt)}
-                      </td>
-                      <td>
-                        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                          <button
-                            type="button"
-                            className={`tv-btn tv-btn-sm ${team.prizeClaimed ? 'tv-btn-future' : 'tv-btn-ghost'}`}
-                            onClick={() => onTogglePrizeClaimed(team)}
-                          >
-                            {team.prizeClaimed ? 'Claimed ✓' : 'Mark Claimed'}
-                          </button>
-                          <button
-                            type="button"
-                            className="tv-btn tv-btn-ghost tv-btn-sm"
-                            style={{ color: 'var(--danger)', borderColor: 'rgba(251,113,133,0.3)' }}
-                            onClick={() => onDeleteTeam(team.id)}
-                          >
-                            Remove
-                          </button>
+                    <div
+                      key={`mob-${team.id}`}
+                      style={{
+                        padding: 14,
+                        borderRadius: 12,
+                        background: 'rgba(255,255,255,0.035)',
+                        border: '1px solid var(--border-subtle)',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: 10,
+                      }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
+                        <div>
+                          <strong style={{ fontSize: '1rem' }}>{team.name}</strong>
+                          {team.memberTag && (
+                            <div className="font-mono" style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                              {team.memberTag}
+                            </div>
+                          )}
                         </div>
-                      </td>
-                    </tr>
+                        <span className="font-mono" style={{ fontSize: '0.8rem', color: 'var(--present-bright)', fontWeight: 700 }}>
+                          {team.verificationCode}
+                        </span>
+                      </div>
+
+                      <div className="font-mono" style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+                        {team.completedStations.length}/{stations.length} missions · {team.score} pts ·{' '}
+                        {formatElapsed((team.completedAt ?? Date.now()) - team.startedAt)}
+                      </div>
+
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                        <button
+                          type="button"
+                          className={`tv-btn tv-btn-sm ${team.prizeClaimed ? 'tv-btn-future' : 'tv-btn-ghost'}`}
+                          onClick={() => onTogglePrizeClaimed(team)}
+                        >
+                          {team.prizeClaimed ? 'Claimed ✓' : 'Mark Claimed'}
+                        </button>
+                        <button
+                          type="button"
+                          className="tv-btn tv-btn-sm"
+                          style={{
+                            background: 'rgba(251,113,133,0.18)',
+                            color: '#fecdd3',
+                            border: '1px solid rgba(251,113,133,0.52)',
+                          }}
+                          onClick={() => onDeleteTeam(team.id)}
+                        >
+                          Remove Team
+                        </button>
+                      </div>
+                    </div>
                   ))}
-                </tbody>
-              </table>
-            </div>
+                </div>
+              </>
+            )}
           </div>
         )}
 

@@ -22,6 +22,7 @@ interface ScavengerHuntViewProps {
   activeEra: EraId;
   pendingQrCode: string | null;
   onClearPendingQr: () => void;
+  onUnlockGate: () => void;
   onSelectEra: (era: EraId) => void;
   onSolveStation: (station: StationConfig) => void;
   onUseHint: (stationId: string) => void;
@@ -46,6 +47,7 @@ export const ScavengerHuntView: React.FC<ScavengerHuntViewProps> = ({
   activeEra,
   pendingQrCode,
   onClearPendingQr,
+  onUnlockGate,
   onSelectEra,
   onSolveStation,
   onUseHint,
@@ -56,10 +58,31 @@ export const ScavengerHuntView: React.FC<ScavengerHuntViewProps> = ({
   const [feedback, setFeedback] = useState<Record<string, { type: 'error' | 'success'; msg: string }>>({});
   const [activeMiniGameStation, setActiveMiniGameStation] = useState<StationConfig | null>(null);
   const [nowTick, setNowTick] = useState(Date.now());
+  const [gateBlanks, setGateBlanks] = useState<[string, string, string]>(['', '', '']);
+  const [gateError, setGateError] = useState('');
   const confettiCanvasRef = useRef<HTMLCanvasElement | null>(null);
 
+  const isGateUnlocked = Boolean(team.gateUnlocked) || team.completedStations.length > 0;
   const isCompleted = team.completedStations.length >= stations.length;
   const elapsedMs = (team.completedAt ?? nowTick) - team.startedAt;
+
+  const handleGateSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const expected = EVENT_INFO.whatsappGateAnswers;
+    const normalized = gateBlanks.map((v) => v.trim().toLowerCase());
+    if (
+      normalized[0] === expected[0] &&
+      normalized[1] === expected[1] &&
+      normalized[2] === expected[2]
+    ) {
+      setGateError('');
+      onUnlockGate();
+    } else {
+      setGateError(
+        'Not quite! Check the GUtech Debate Club WhatsApp group description and fill in all 3 missing words.'
+      );
+    }
+  };
 
   // Live ticking stopwatch while hunt is active
   useEffect(() => {
@@ -297,45 +320,127 @@ export const ScavengerHuntView: React.FC<ScavengerHuntViewProps> = ({
         </div>
       )}
 
-      {/* Era Stepper Tabs */}
-      <div className="era-stepper-bar" role="tablist" aria-label="TimeVerse Eras">
-        {ERAS.map((era) => {
-          const eraList = stations.filter((s) => s.era === era.id);
-          const solvedCount = eraList.filter((s) => team.completedStations.includes(s.id)).length;
-          const allSolved = solvedCount === eraList.length && eraList.length > 0;
-          const color =
-            era.id === 'past'
-              ? 'var(--past-color)'
-              : era.id === 'present'
-                ? 'var(--present-color)'
-                : 'var(--future-color)';
+      {/* MISSION 00: WHATSAPP DEBATE CLUB GATEKEEPER (Unlocks all 3 Eras & 6 Puzzles) */}
+      {!isGateUnlocked ? (
+        <section className="gate-card" id="whatsapp-unlock-gate">
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 14 }}>
+            <span className="font-pixel" style={{ fontSize: '0.68rem', color: '#4ade80' }}>
+              MISSION 00 · UNLOCK ALL PUZZLES
+            </span>
+            <span className="tv-debate-signature">
+              <DebateClubIcon size={15} />
+              <span>GUtech Debate Club</span>
+            </span>
+          </div>
 
-          return (
-            <button
-              key={era.id}
-              type="button"
-              role="tab"
-              id={`era-tab-${era.id}`}
-              aria-selected={activeEra === era.id}
-              className={`era-tab-btn ${era.id} ${activeEra === era.id ? 'active' : ''}`}
-              onClick={() => onSelectEra(era.id)}
+          <h2 className="font-display-slant" style={{ fontSize: 'clamp(1.75rem, 4.5vw, 2.5rem)', marginBottom: 10 }}>
+            JOIN THE DEBATE CLUB <span style={{ color: '#4ade80' }}>WHATSAPP GROUP</span>
+          </h2>
+
+          <p style={{ color: 'var(--text-secondary)', fontSize: '0.96rem', maxWidth: 660, marginBottom: 18 }}>
+            Before Past, Present, and Future unlock, join the official{' '}
+            <strong style={{ color: '#ffffff' }}>GUtech Debate Club WhatsApp Group</strong> and read
+            the group description to fill in the 3 missing words below!
+          </p>
+
+          <div style={{ marginBottom: 20 }}>
+            <a
+              href={EVENT_INFO.whatsappGroupUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              id="join-whatsapp-group-btn"
+              className="whatsapp-join-btn"
             >
-              <div>
-                <span className="era-tab-code" style={{ color }}>
-                  {era.code}
-                </span>
-                <span className="era-tab-name">{era.label}</span>
-              </div>
-              <span className={`era-progress-pill ${allSolved ? 'complete' : ''}`}>
-                {allSolved ? '✓ ' : ''}
-                {solvedCount}/{eraList.length}
-              </span>
-            </button>
-          );
-        })}
-      </div>
+              <span>💬</span>
+              <span>Join Debate Club WhatsApp Group ↗</span>
+            </a>
+          </div>
 
-      {/* Active Era Poster Stage (Homage to Posters 7, 8, 9) */}
+          <form onSubmit={handleGateSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <div className="fill-blank-sentence">
+              &ldquo;A group where the
+              <input
+                id="gate-blank-1"
+                type="text"
+                className="blank-inline-input"
+                placeholder="........"
+                autoComplete="off"
+                value={gateBlanks[0]}
+                onChange={(e) => setGateBlanks([e.target.value, gateBlanks[1], gateBlanks[2]])}
+              />
+              club&apos;s members can
+              <input
+                id="gate-blank-2"
+                type="text"
+                className="blank-inline-input"
+                placeholder="........"
+                autoComplete="off"
+                value={gateBlanks[1]}
+                onChange={(e) => setGateBlanks([gateBlanks[0], e.target.value, gateBlanks[2]])}
+              />
+              about
+              <input
+                id="gate-blank-3"
+                type="text"
+                className="blank-inline-input"
+                placeholder="........"
+                autoComplete="off"
+                value={gateBlanks[2]}
+                onChange={(e) => setGateBlanks([gateBlanks[0], gateBlanks[1], e.target.value])}
+              />
+              with each other&rdquo;
+            </div>
+
+            {gateError && <div className="feedback-banner error">{gateError}</div>}
+
+            <div>
+              <button type="submit" id="unlock-all-puzzles-btn" className="tv-btn tv-btn-primary">
+                Unlock All TimeVerse Puzzles ►
+              </button>
+            </div>
+          </form>
+        </section>
+      ) : (
+        <>
+          {/* Era Stepper Tabs */}
+          <div className="era-stepper-bar" role="tablist" aria-label="TimeVerse Eras">
+            {ERAS.map((era) => {
+              const eraList = stations.filter((s) => s.era === era.id);
+              const solvedCount = eraList.filter((s) => team.completedStations.includes(s.id)).length;
+              const allSolved = solvedCount === eraList.length && eraList.length > 0;
+              const color =
+                era.id === 'past'
+                  ? 'var(--past-color)'
+                  : era.id === 'present'
+                    ? 'var(--present-color)'
+                    : 'var(--future-color)';
+
+              return (
+                <button
+                  key={era.id}
+                  type="button"
+                  role="tab"
+                  id={`era-tab-${era.id}`}
+                  aria-selected={activeEra === era.id}
+                  className={`era-tab-btn ${era.id} ${activeEra === era.id ? 'active' : ''}`}
+                  onClick={() => onSelectEra(era.id)}
+                >
+                  <div>
+                    <span className="era-tab-code" style={{ color }}>
+                      {era.code}
+                    </span>
+                    <span className="era-tab-name">{era.label}</span>
+                  </div>
+                  <span className={`era-progress-pill ${allSolved ? 'complete' : ''}`}>
+                    {allSolved ? '✓ ' : ''}
+                    {solvedCount}/{eraList.length}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Active Era Poster Stage (Homage to Posters 7, 8, 9) */}
       <div className={`era-stage-card ${activeEra}`}>
         <div className="era-stage-header">
           {/* Dotted Elliptical Orbit matching Posters 7-9 */}
@@ -502,6 +607,8 @@ export const ScavengerHuntView: React.FC<ScavengerHuntViewProps> = ({
           </span>
         </div>
       </div>
+        </>
+      )}
 
       {/* Interactive Era Mini-Game Modal */}
       {activeMiniGameStation && (

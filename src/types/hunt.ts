@@ -52,6 +52,7 @@ export interface TeamRecord {
   score: number;
   verificationCode: string;
   prizeClaimed: boolean;
+  gateUnlocked?: boolean;
   isDemo?: boolean;
 }
 

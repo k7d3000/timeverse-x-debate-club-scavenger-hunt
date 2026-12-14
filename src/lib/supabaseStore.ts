@@ -179,6 +179,9 @@ interface SupabaseTeamRow {
 }
 
 function fromSupabaseTeam(row: SupabaseTeamRow): TeamRecord {
+  const rawHints = row.hints_used && typeof row.hints_used === 'object' ? { ...row.hints_used } : {};
+  const gateUnlocked = Boolean(rawHints.__gate_unlocked);
+  delete rawHints.__gate_unlocked;
   return {
     id: row.id,
     name: row.name,
@@ -187,14 +190,19 @@ function fromSupabaseTeam(row: SupabaseTeamRow): TeamRecord {
     startedAt: Number(row.started_at),
     completedAt: row.completed_at ? Number(row.completed_at) : null,
     completedStations: Array.isArray(row.completed_stations) ? row.completed_stations : [],
-    hintsUsed: row.hints_used && typeof row.hints_used === 'object' ? row.hints_used : {},
+    hintsUsed: rawHints,
     score: Number(row.score) || 0,
     verificationCode: row.verification_code,
     prizeClaimed: Boolean(row.prize_claimed),
+    gateUnlocked,
   };
 }
 
 function toSupabaseTeam(team: TeamRecord): SupabaseTeamRow {
+  const hintsPayload: Record<string, number> = { ...team.hintsUsed };
+  if (team.gateUnlocked) {
+    hintsPayload.__gate_unlocked = 1;
+  }
   return {
     id: team.id,
     name: team.name,
@@ -203,7 +211,7 @@ function toSupabaseTeam(team: TeamRecord): SupabaseTeamRow {
     started_at: team.startedAt,
     completed_at: team.completedAt,
     completed_stations: team.completedStations,
-    hints_used: team.hintsUsed,
+    hints_used: hintsPayload,
     score: team.score,
     verification_code: team.verificationCode,
     prize_claimed: team.prizeClaimed,

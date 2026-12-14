@@ -103,10 +103,10 @@ export function App() {
     setWarpingEra(targetEra);
     window.setTimeout(() => {
       setActiveEra(targetEra);
-    }, 210);
+    }, 150);
     window.setTimeout(() => {
       setWarpingEra(null);
-    }, 660);
+    }, 490);
   }, []);
 
   const handleCloseIntro = () => {
@@ -135,6 +135,7 @@ export function App() {
       score: 0,
       verificationCode: generateVerificationCode(),
       prizeClaimed: false,
+      gateUnlocked: false,
     };
     await upsertTeam(newTeam);
     setStoredActiveTeamId(newTeam.id);
@@ -143,6 +144,17 @@ export function App() {
     setShowLandingHero(false);
     setView('hunt');
     triggerEraWarp('past');
+    await loadData();
+  };
+
+  const handleUnlockGate = async () => {
+    if (!activeTeam || activeTeam.gateUnlocked) return;
+    const updated: TeamRecord = {
+      ...activeTeam,
+      gateUnlocked: true,
+    };
+    setTeams((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
+    await upsertTeam(updated);
     await loadData();
   };
 
@@ -367,6 +379,7 @@ export function App() {
             activeEra={activeEra}
             pendingQrCode={pendingQrCode}
             onClearPendingQr={handleClearPendingQr}
+            onUnlockGate={handleUnlockGate}
             onSelectEra={(era) => {
               if (era !== activeEra) triggerEraWarp(era);
             }}
