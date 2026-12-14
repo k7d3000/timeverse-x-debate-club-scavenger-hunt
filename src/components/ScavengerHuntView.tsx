@@ -494,9 +494,17 @@ export const ScavengerHuntView: React.FC<ScavengerHuntViewProps> = ({
                   rx="282"
                   ry="42"
                   transform="rotate(-7 300 65)"
-                  stroke="rgba(255,255,255,0.28)"
-                  strokeWidth="1.5"
-                  strokeDasharray="4 6"
+                  stroke={
+                    activeEra === 'past'
+                      ? 'rgba(245, 197, 99, 0.5)'
+                      : activeEra === 'present'
+                        ? 'rgba(255, 126, 182, 0.52)'
+                        : 'rgba(92, 225, 230, 0.52)'
+                  }
+                  strokeWidth="1.8"
+                  strokeDasharray="3 9"
+                  strokeLinecap="round"
+                  className="era-dotted-orbit-cw"
                 />
               </svg>
 

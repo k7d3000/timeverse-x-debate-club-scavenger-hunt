@@ -43,11 +43,12 @@ import { ScavengerHuntView } from './components/ScavengerHuntView';
 import { EventShowcaseView } from './components/EventShowcaseView';
 import { LeaderboardView } from './components/LeaderboardView';
 import { AdminPanelView } from './components/AdminPanelView';
+import { HowToPlayModal } from './components/HowToPlayModal';
 import {
   CompassRadarIcon,
   DebateClubIcon,
+  HintBulbIcon,
   PixelHourglassIcon,
-  ShieldAdminIcon,
   SquadUpLockup,
   TimeVerseLogo,
   TrophySparkIcon,
@@ -58,9 +59,22 @@ type AppView = 'hunt' | 'showcase' | 'leaderboard' | 'admin';
 
 const CRT_SEEN_KEY = 'timeverse_crt_intro_seen_v1';
 
+/** Detect if the user navigated to the hidden organizer URL (/admin, ?admin=1, or #admin) */
+function isAdminRouteLocation(): boolean {
+  try {
+    const path = window.location.pathname.replace(/\/+$/, '').toLowerCase();
+    const params = new URLSearchParams(window.location.search);
+    const hash = window.location.hash.toLowerCase();
+    return path.endsWith('/admin') || params.has('admin') || hash === '#admin';
+  } catch {
+    return false;
+  }
+}
+
 export function App() {
   const [showIntro, setShowIntro] = useState<boolean>(() => {
     try {
+      if (isAdminRouteLocation()) return false;
       const params = new URLSearchParams(window.location.search);
       if (params.get('code')) return false;
       return sessionStorage.getItem(CRT_SEEN_KEY) !== '1';
@@ -69,7 +83,9 @@ export function App() {
     }
   });
 
-  const [view, setView] = useState<AppView>('hunt');
+  const [view, setView] = useState<AppView>(() => (isAdminRouteLocation() ? 'admin' : 'hunt'));
+  const [showHowToPlay, setShowHowToPlay] = useState(false);
+  const [projectorFullscreen, setProjectorFullscreen] = useState(false);
   const [activeEra, setActiveEra] = useState<EraId>('past');
   const [warpingEra, setWarpingEra] = useState<EraId | null>(null);
   const [screenFlash, setScreenFlash] = useState<{ kind: 'correct' | 'wrong'; key: number } | null>(null);
@@ -89,6 +105,23 @@ export function App() {
     return params.get('code');
   });
 
+  // Listen to browser navigation (/admin, #admin)
+  useEffect(() => {
+    const syncRoute = () => {
+      if (isAdminRouteLocation()) {
+        setView('admin');
+        setShowIntro(false);
+      }
+    };
+    window.addEventListener('popstate', syncRoute);
+    window.addEventListener('hashchange', syncRoute);
+    return () => {
+      window.removeEventListener('popstate', syncRoute);
+      window.removeEventListener('hashchange', syncRoute);
+    };
+  }, []);
+
+  // Global green/red answer flash listener
   useEffect(() => {
     let clearTimer: number | null = null;
     const unsub = subscribeAnswerFeedback((kind: FeedbackKind) => {
@@ -160,11 +193,21 @@ export function App() {
     setShowIntro(false);
   };
 
+  const handleExitAdmin = () => {
+    setView('hunt');
+    try {
+      if (isAdminRouteLocation()) {
+        window.history.replaceState({}, '', '/');
+      }
+    } catch {
+      // ignore
+    }
+  };
+
   const handleStartSquad = async (name: string, memberTag: string, emblem: SquadEmblemId) => {
     const isAdminBypass = isAdminSquadName(name);
     if (!registrationOpen && !isAdminBypass) return;
 
-    // One-device-once lock enforcement (admin0011 always bypassed!)
     const existingLock = getDeviceLock();
     if (existingLock && !isAdminBypass) return;
 
@@ -188,7 +231,6 @@ export function App() {
     await upsertTeam(newTeam);
     setStoredActiveTeamId(newTeam.id);
 
-    // Permanently bind this device to this single squad unless using admin0011
     if (!isAdminBypass) {
       const lockRec: DeviceLockRecord = {
         teamId: newTeam.id,
@@ -355,12 +397,32 @@ export function App() {
 
   const canSwitchSquad = activeTeam ? isAdminSquadName(activeTeam.name) : true;
 
+  // Fullscreen Arena Projector Mode (clean full-bleed leaderboard + sign-up QR)
+  if (projectorFullscreen) {
+    return (
+      <div className="tv-app-shell projector-fullscreen-shell">
+        <div className="tv-light-beams" aria-hidden="true" />
+        <main className="projector-main">
+          <LeaderboardView
+            teams={teams}
+            activeTeamId={null}
+            stations={stations}
+            projectorMode
+            onToggleProjector={() => setProjectorFullscreen(false)}
+            onRefresh={loadData}
+          />
+        </main>
+      </div>
+    );
+  }
+
   return (
     <div className="tv-app-shell">
       <div className="tv-light-beams" aria-hidden="true" />
 
       {showIntro && <CRTIntro onEnter={handleCloseIntro} />}
       <EraWarpTransition era={warpingEra} />
+      {showHowToPlay && <HowToPlayModal onClose={() => setShowHowToPlay(false)} />}
       {screenFlash && (
         <div
           key={screenFlash.key}
@@ -369,7 +431,7 @@ export function App() {
         />
       )}
 
-      {/* Sticky Top Navigation Bar with Prominent Debate Club Logo */}
+      {/* Sticky Top Navigation Bar (Admin hidden behind /admin URL!) */}
       <header className="tv-navbar">
         <div className="tv-navbar-inner">
           <button
@@ -377,7 +439,8 @@ export function App() {
             id="brand-home-btn"
             className="tv-brand-cluster"
             onClick={() => {
-              setView('hunt');
+              if (view === 'admin') handleExitAdmin();
+              else setView('hunt');
               setShowLandingHero(true);
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
@@ -414,7 +477,7 @@ export function App() {
               onClick={() => setView('showcase')}
             >
               <PixelHourglassIcon size={15} />
-              Eras &amp; Info
+              Eras
             </button>
             <button
               type="button"
@@ -427,12 +490,12 @@ export function App() {
             </button>
             <button
               type="button"
-              id="nav-admin"
-              className={`tv-nav-btn ${view === 'admin' ? 'active' : ''}`}
-              onClick={() => setView('admin')}
+              id="nav-how-to-play"
+              className="tv-nav-btn"
+              onClick={() => setShowHowToPlay(true)}
             >
-              <ShieldAdminIcon size={15} />
-              Admin
+              <HintBulbIcon size={15} />
+              How to Play
             </button>
           </nav>
 
@@ -497,6 +560,7 @@ export function App() {
               setView('showcase');
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
+            onOpenHowToPlay={() => setShowHowToPlay(true)}
           />
         )}
 
@@ -535,6 +599,7 @@ export function App() {
             teams={teams}
             activeTeamId={activeTeamId}
             stations={stations}
+            onToggleProjector={() => setProjectorFullscreen(true)}
             onRefresh={loadData}
           />
         )}
@@ -552,6 +617,9 @@ export function App() {
             onDeleteAllTeams={handleDeleteAllTeams}
             onSaveStation={handleSaveStation}
             onResetStations={handleResetStations}
+            onRefreshTeams={loadData}
+            onOpenFullscreenProjector={() => setProjectorFullscreen(true)}
+            onExitAdmin={handleExitAdmin}
           />
         )}
       </main>
@@ -580,7 +648,7 @@ export function App() {
         </div>
       </footer>
 
-      {/* Mobile Bottom Navigation */}
+      {/* Mobile Bottom Navigation (Hunt · Eras · Ranks · Guide — Admin hidden!) */}
       <nav className="tv-mobile-bottom-nav" aria-label="Mobile navigation">
         <button
           type="button"
@@ -608,11 +676,11 @@ export function App() {
         </button>
         <button
           type="button"
-          className={`tv-mobile-nav-item ${view === 'admin' ? 'active' : ''}`}
-          onClick={() => setView('admin')}
+          className="tv-mobile-nav-item"
+          onClick={() => setShowHowToPlay(true)}
         >
-          <ShieldAdminIcon size={17} />
-          <span>Admin</span>
+          <HintBulbIcon size={17} />
+          <span>Guide</span>
         </button>
       </nav>
     </div>

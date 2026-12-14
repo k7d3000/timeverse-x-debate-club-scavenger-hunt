@@ -23,6 +23,7 @@ interface HeroLandingProps {
   onStartSquad: (name: string, memberTag: string, emblem: SquadEmblemId) => void;
   onResumeHunt: (era?: EraId) => void;
   onExploreShowcase: () => void;
+  onOpenHowToPlay: () => void;
 }
 
 function getCountdownLabel() {
@@ -53,6 +54,7 @@ export const HeroLanding: React.FC<HeroLandingProps> = ({
   onStartSquad,
   onResumeHunt,
   onExploreShowcase,
+  onOpenHowToPlay,
 }) => {
   const [teamName, setTeamName] = useState('');
   const [memberTag, setMemberTag] = useState('');
@@ -187,11 +189,19 @@ export const HeroLanding: React.FC<HeroLandingProps> = ({
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
               <button
                 type="button"
+                id="hero-how-to-play-btn"
+                className="tv-btn tv-btn-future tv-btn-sm"
+                onClick={onOpenHowToPlay}
+              >
+                ? How to Play &amp; Points
+              </button>
+              <button
+                type="button"
                 id="hero-explore-zones-btn"
                 className="tv-btn tv-btn-ghost tv-btn-sm"
                 onClick={onExploreShowcase}
               >
-                Explore TimeVerse Zones &amp; Games →
+                Explore TimeVerse Eras →
               </button>
             </div>
           </div>

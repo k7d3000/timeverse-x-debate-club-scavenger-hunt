@@ -4,6 +4,7 @@ import { triggerAnswerFeedback } from '../lib/soundFx';
 import { isSupabaseConfigured } from '../lib/supabaseStore';
 import type { DeviceLockRecord, StationConfig, StationOverride, TeamRecord } from '../types/hunt';
 import { formatElapsed } from './ScavengerHuntView';
+import { LeaderboardView } from './LeaderboardView';
 import { QrCodeIcon, ShieldAdminIcon } from './Icons';
 
 interface AdminPanelViewProps {
@@ -18,6 +19,9 @@ interface AdminPanelViewProps {
   onDeleteAllTeams: () => void;
   onSaveStation: (override: StationOverride) => void;
   onResetStations: () => void;
+  onRefreshTeams: () => void;
+  onOpenFullscreenProjector: () => void;
+  onExitAdmin: () => void;
 }
 
 export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
@@ -32,11 +36,14 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
   onDeleteAllTeams,
   onSaveStation,
   onResetStations,
+  onRefreshTeams,
+  onOpenFullscreenProjector,
+  onExitAdmin,
 }) => {
   const [unlocked, setUnlocked] = useState(false);
   const [pinInput, setPinInput] = useState('');
   const [pinError, setPinError] = useState('');
-  const [activeTab, setActiveTab] = useState<'teams' | 'stations' | 'setup'>('teams');
+  const [activeTab, setActiveTab] = useState<'teams' | 'projector' | 'stations' | 'setup'>('teams');
   const [passSearch, setPassSearch] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draftStation, setDraftStation] = useState<StationOverride | null>(null);
@@ -79,7 +86,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
   };
 
   const handleCopyQrLink = (station: StationConfig) => {
-    const base = `${window.location.origin}${window.location.pathname}`;
+    const base = `${window.location.origin}/`;
     const url = `${base}?code=${encodeURIComponent(station.passcode)}`;
     navigator.clipboard?.writeText(url);
     setCopiedId(station.id);
@@ -102,7 +109,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
           ADMIN ACCESS
         </h2>
         <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)', marginTop: 8, marginBottom: 18 }}>
-          Authorized GUtech Debate Club organizers only. Enter your PIN to manage teams, clues, and registration.
+          Authorized GUtech Debate Club organizers only. Enter your PIN to manage teams, projector ranks, clues, and registration.
         </p>
 
         <form onSubmit={handleUnlock} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -120,6 +127,9 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
           {pinError && <div className="feedback-banner error">{pinError}</div>}
           <button type="submit" id="admin-unlock-btn" className="tv-btn tv-btn-future">
             Unlock Organizer Panel
+          </button>
+          <button type="button" className="tv-btn tv-btn-ghost tv-btn-sm" onClick={onExitAdmin}>
+            ← Back to Scavenger Hunt
           </button>
         </form>
       </div>
@@ -190,6 +200,14 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
             </button>
             <button
               type="button"
+              id="admin-tab-projector"
+              className={`tv-btn tv-btn-sm ${activeTab === 'projector' ? 'tv-btn-future' : 'tv-btn-ghost'}`}
+              onClick={() => setActiveTab('projector')}
+            >
+              📺 Projector Leaderboard
+            </button>
+            <button
+              type="button"
               id="admin-tab-stations"
               className={`tv-btn tv-btn-sm ${activeTab === 'stations' ? 'tv-btn-past' : 'tv-btn-ghost'}`}
               onClick={() => setActiveTab('stations')}
@@ -201,7 +219,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
               className={`tv-btn tv-btn-sm ${activeTab === 'setup' ? 'tv-btn-future' : 'tv-btn-ghost'}`}
               onClick={() => setActiveTab('setup')}
             >
-              Supabase Cloud Setup
+              Supabase Setup
             </button>
           </div>
 
@@ -229,11 +247,40 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
             <button type="button" className="tv-btn tv-btn-ghost tv-btn-sm" onClick={handleExportCsv}>
               Export CSV ↓
             </button>
+            <button type="button" className="tv-btn tv-btn-ghost tv-btn-sm" onClick={onExitAdmin}>
+              ← Site
+            </button>
             <button type="button" className="tv-btn tv-btn-ghost tv-btn-sm" onClick={() => setUnlocked(false)}>
-              Lock Panel
+              Lock
             </button>
           </div>
         </div>
+
+        {/* TAB 2: PROJECTOR LEADERBOARD INSIDE ADMIN PANEL */}
+        {activeTab === 'projector' && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+              <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)' }}>
+                Display this live animated leaderboard &amp; scannable Sign-Up QR code on your GUtech projector screen!
+              </p>
+              <button
+                type="button"
+                id="admin-launch-fullscreen-projector"
+                className="tv-btn tv-btn-primary tv-btn-sm"
+                onClick={onOpenFullscreenProjector}
+              >
+                📺 Open Fullscreen Projector View ↗
+              </button>
+            </div>
+            <LeaderboardView
+              teams={teams}
+              activeTeamId={null}
+              stations={stations}
+              onRefresh={onRefreshTeams}
+              onToggleProjector={onOpenFullscreenProjector}
+            />
+          </div>
+        )}
 
         {/* TAB 1: SQUADS & VICTORY PASS VERIFIER */}
         {activeTab === 'teams' && (

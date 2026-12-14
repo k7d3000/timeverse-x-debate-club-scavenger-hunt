@@ -2743,6 +2743,250 @@ a {
 }
 
 /* ==========================================================================
+   ROTATING ERA DOTTED RINGS & COSMIC PROJECTOR LEADERBOARD + QR CARD
+   ========================================================================== */
+
+.era-dotted-orbit-cw {
+  animation: tvDottedOrbitCW 9s linear infinite;
+}
+
+.lb-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.lb-cosmic-stage {
+  position: relative;
+  padding: 28px 26px 22px;
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(ellipse 65% 75% at 15% 15%, rgba(245, 197, 99, 0.14), transparent 62%),
+    radial-gradient(ellipse 65% 75% at 50% 0%, rgba(255, 126, 182, 0.15), transparent 65%),
+    radial-gradient(ellipse 65% 75% at 88% 80%, rgba(92, 225, 230, 0.16), transparent 62%),
+    linear-gradient(155deg, #151231 0%, #0b091c 100%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: var(--shadow-card), 0 0 55px rgba(92, 225, 230, 0.12);
+  overflow: hidden;
+}
+
+.lb-rings-svg {
+  position: absolute;
+  inset: -12px 0;
+  width: 100%;
+  height: calc(100% + 24px);
+  pointer-events: none;
+  opacity: 0.92;
+  filter: drop-shadow(0 0 8px rgba(92, 225, 230, 0.22));
+}
+
+.lb-ring-cw-slow {
+  animation: tvDottedOrbitCW13 11s linear infinite;
+}
+
+.lb-ring-ccw {
+  animation: tvDottedOrbitCCW 9s linear infinite;
+}
+
+.lb-ring-cw-fast {
+  animation: tvDottedOrbitCW10 7.5s linear infinite;
+}
+
+@keyframes tvDottedOrbitCW13 {
+  from { stroke-dashoffset: 0; }
+  to { stroke-dashoffset: -130; }
+}
+
+@keyframes tvDottedOrbitCCW {
+  from { stroke-dashoffset: 0; }
+  to { stroke-dashoffset: 120; }
+}
+
+@keyframes tvDottedOrbitCW10 {
+  from { stroke-dashoffset: 0; }
+  to { stroke-dashoffset: -100; }
+}
+
+.lb-stage-header-row {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.lb-live-strip {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+}
+
+.lb-split-layout {
+  display: grid;
+  grid-template-columns: 1fr 290px;
+  gap: 20px;
+  align-items: start;
+}
+
+.lb-progress-track {
+  height: 6px;
+  width: 100%;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.lb-progress-fill {
+  height: 100%;
+  border-radius: 99px;
+  background: var(--timeverse-gradient);
+  box-shadow: 0 0 10px rgba(92, 225, 230, 0.55);
+  transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.lb-live-tag {
+  font-size: 0.58rem;
+  color: var(--future-color);
+  animation: ledPulse 1.8s infinite ease-in-out;
+}
+
+/* Sign-Up QR Code Card */
+.qr-signup-card {
+  position: sticky;
+  top: 86px;
+  padding: 24px 20px;
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(ellipse 85% 60% at 50% 0%, rgba(92, 225, 230, 0.18), transparent 65%),
+    radial-gradient(ellipse 85% 60% at 50% 100%, rgba(255, 126, 182, 0.16), transparent 65%),
+    linear-gradient(170deg, #171436 0%, #0d0b20 100%);
+  border: 1.5px solid rgba(92, 225, 230, 0.42);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.52), 0 0 36px rgba(92, 225, 230, 0.14);
+  overflow: hidden;
+}
+
+.qr-frame-plate {
+  padding: 10px;
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: 0 0 28px rgba(255, 126, 182, 0.3), 0 10px 26px rgba(0, 0, 0, 0.45);
+}
+
+.qr-code-img {
+  width: 196px;
+  height: 196px;
+  display: block;
+  border-radius: 6px;
+}
+
+.qr-signup-card.compact .qr-code-img {
+  width: 176px;
+  height: 176px;
+}
+
+/* Fullscreen Projector Mode */
+.projector-fullscreen-shell {
+  padding: 24px 28px 36px;
+}
+
+.projector-main {
+  width: 100%;
+  max-width: 1460px;
+  margin: 0 auto;
+}
+
+.lb-projector-active .lb-split-layout {
+  grid-template-columns: 1fr 340px;
+  gap: 26px;
+}
+
+.lb-projector-active .qr-code-img {
+  width: 240px;
+  height: 240px;
+}
+
+/* How to Play Modal */
+.how-to-play-modal {
+  max-width: 680px;
+}
+
+.htp-steps-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.htp-step-card {
+  display: grid;
+  grid-template-columns: 38px 1fr;
+  gap: 12px;
+  align-items: start;
+  padding: 14px 16px;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border-subtle);
+}
+
+.htp-highlight-card {
+  background: rgba(245, 197, 99, 0.07);
+  border-color: rgba(245, 197, 99, 0.36);
+}
+
+.htp-step-num {
+  font-family: var(--font-pixel);
+  font-size: 0.92rem;
+  font-weight: 700;
+  padding-top: 2px;
+}
+
+.htp-step-card h4 {
+  font-size: 1rem;
+  margin-bottom: 4px;
+  color: #ffffff;
+}
+
+.htp-step-card p {
+  font-size: 0.87rem;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.htp-bullets {
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  margin-top: 6px;
+}
+
+.htp-bullets strong {
+  color: #ffffff;
+}
+
+@media (max-width: 960px) {
+  .lb-split-layout,
+  .lb-projector-active .lb-split-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .qr-signup-card {
+    position: static;
+  }
+}
+
+/* ==========================================================================
    RESPONSIVE BREAKPOINTS (Tablet + Mobile Phone First-Class Support)
    ========================================================================== */
 
