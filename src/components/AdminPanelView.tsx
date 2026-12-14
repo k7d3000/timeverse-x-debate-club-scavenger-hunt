@@ -8,21 +8,25 @@ import { QrCodeIcon, ShieldAdminIcon } from './Icons';
 interface AdminPanelViewProps {
   teams: TeamRecord[];
   stations: StationConfig[];
+  registrationOpen: boolean;
+  onToggleRegistration: () => void;
   onTogglePrizeClaimed: (team: TeamRecord) => void;
   onDeleteTeam: (teamId: string) => void;
+  onDeleteAllTeams: () => void;
   onSaveStation: (override: StationOverride) => void;
   onResetStations: () => void;
-  onResetDemoTeams: () => void;
 }
 
 export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
   teams,
   stations,
+  registrationOpen,
+  onToggleRegistration,
   onTogglePrizeClaimed,
   onDeleteTeam,
+  onDeleteAllTeams,
   onSaveStation,
   onResetStations,
-  onResetDemoTeams,
 }) => {
   const [unlocked, setUnlocked] = useState(false);
   const [pinInput, setPinInput] = useState('');
@@ -32,14 +36,16 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draftStation, setDraftStation] = useState<StationOverride | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [confirmWipe, setConfirmWipe] = useState(false);
 
   const handleUnlock = (e: React.FormEvent) => {
     e.preventDefault();
     if (pinInput.trim() === EVENT_INFO.adminPin) {
       setUnlocked(true);
       setPinError('');
+      setPinInput('');
     } else {
-      setPinError(`Incorrect organizer PIN. (Default demo PIN is ${EVENT_INFO.adminPin})`);
+      setPinError('Incorrect organizer PIN.');
     }
   };
 
@@ -89,13 +95,15 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
           ADMIN ACCESS
         </h2>
         <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)', marginTop: 8, marginBottom: 18 }}>
-          Verify student Victory Passes, edit riddles &amp; booth passcodes live, and generate booth QR links.
+          Authorized GUtech Debate Club organizers only. Enter your PIN to manage teams, clues, and registration.
         </p>
 
         <form onSubmit={handleUnlock} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <input
             id="admin-pin-input"
             type="password"
+            inputMode="numeric"
+            autoComplete="off"
             className="tv-input"
             style={{ textAlign: 'center', letterSpacing: '0.3em', fontFamily: 'var(--font-mono)', fontSize: '1.1rem' }}
             placeholder="ENTER PIN"
@@ -106,10 +114,6 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
           <button type="submit" id="admin-unlock-btn" className="tv-btn tv-btn-future">
             Unlock Organizer Panel
           </button>
-          <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
-            Default event PIN: <code className="font-mono">{EVENT_INFO.adminPin}</code> (configurable via{' '}
-            <code className="font-mono">VITE_ADMIN_PIN</code>)
-          </div>
         </form>
       </div>
     );
@@ -195,6 +199,15 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
           </div>
 
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              id="admin-toggle-registration"
+              className={`tv-btn tv-btn-sm ${registrationOpen ? 'tv-btn-future' : 'tv-btn-ghost'}`}
+              style={!registrationOpen ? { borderColor: 'rgba(251,113,133,0.45)', color: '#fecdd3' } : undefined}
+              onClick={onToggleRegistration}
+            >
+              {registrationOpen ? 'Registration: OPEN ✓' : 'Registration: LOCKED'}
+            </button>
             <button type="button" className="tv-btn tv-btn-ghost tv-btn-sm" onClick={handleExportCsv}>
               Export CSV ↓
             </button>
@@ -216,10 +229,40 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                 value={passSearch}
                 onChange={(e) => setPassSearch(e.target.value)}
               />
-              {!isSupabaseConfigured && (
-                <button type="button" className="tv-btn tv-btn-ghost tv-btn-sm" onClick={onResetDemoTeams}>
-                  Restore Sample Squads
-                </button>
+              {teams.length > 0 && (
+                confirmWipe ? (
+                  <div style={{ display: 'flex', gap: 8 }}>
+                    <button
+                      type="button"
+                      id="admin-confirm-wipe-btn"
+                      className="tv-btn tv-btn-sm"
+                      style={{ background: 'var(--danger)', color: '#0b0a1c' }}
+                      onClick={() => {
+                        onDeleteAllTeams();
+                        setConfirmWipe(false);
+                      }}
+                    >
+                      Confirm Delete All ({teams.length})
+                    </button>
+                    <button
+                      type="button"
+                      className="tv-btn tv-btn-ghost tv-btn-sm"
+                      onClick={() => setConfirmWipe(false)}
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    id="admin-wipe-teams-btn"
+                    className="tv-btn tv-btn-ghost tv-btn-sm"
+                    style={{ color: 'var(--danger)', borderColor: 'rgba(251,113,133,0.38)' }}
+                    onClick={() => setConfirmWipe(true)}
+                  >
+                    Delete All Teams
+                  </button>
+                )
               )}
             </div>
 

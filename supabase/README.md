@@ -11,6 +11,6 @@ Use this folder to enable **real-time multi-device leaderboard sync** and **live
    - Production: Vercel → **Project Settings → Environment Variables**:
      - `VITE_SUPABASE_URL`
      - `VITE_SUPABASE_ANON_KEY`
-     - `VITE_ADMIN_PIN` (optional, defaults to `2026`)
+     - `VITE_ADMIN_PIN` (optional custom organizer PIN)
 
 Once deployed, the leaderboard automatically switches from **Local Live Sync** to **Supabase Realtime Sync**.

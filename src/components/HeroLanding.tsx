@@ -17,6 +17,7 @@ import {
 interface HeroLandingProps {
   activeTeam: TeamRecord | null;
   totalStations: number;
+  registrationOpen: boolean;
   onStartSquad: (name: string, memberTag: string, emblem: SquadEmblemId) => void;
   onResumeHunt: (era?: EraId) => void;
   onExploreShowcase: () => void;
@@ -45,6 +46,7 @@ function getCountdownLabel() {
 export const HeroLanding: React.FC<HeroLandingProps> = ({
   activeTeam,
   totalStations,
+  registrationOpen,
   onStartSquad,
   onResumeHunt,
   onExploreShowcase,
@@ -67,6 +69,17 @@ export const HeroLanding: React.FC<HeroLandingProps> = ({
       setFormError('Enter a squad or player name (at least 2 characters).');
       return;
     }
+
+    const isAllowed =
+      registrationOpen || cleaned.toLowerCase() === EVENT_INFO.secretBypassSquadName.toLowerCase();
+
+    if (!isAllowed) {
+      setFormError(
+        'Squad registration is currently closed — check back when TIMEVERSE goes live (Wed 16 Dec · 3:00 PM at GUtech)!'
+      );
+      return;
+    }
+
     setFormError('');
     onStartSquad(cleaned, memberTag.trim(), emblem);
   };
@@ -87,26 +100,47 @@ export const HeroLanding: React.FC<HeroLandingProps> = ({
 
         {/* Centerpiece Animated TIMEVERSE Logo Stage (Poster 5 Homage) */}
         <div className="hero-logo-stage" aria-label="TIMEVERSE Powered by Squad Up">
-          {/* Dotted animated cosmic orbit ring behind logo */}
-          <svg className="hero-stage-orbit" viewBox="0 0 760 210" fill="none" aria-hidden="true">
-            <ellipse
-              cx="380"
-              cy="108"
-              rx="340"
-              ry="72"
-              transform="rotate(-7 380 108)"
-              stroke="rgba(255,255,255,0.2)"
-              strokeWidth="1.4"
-              strokeDasharray="3 7"
-              className="hero-dotted-orbit-path"
-            />
-          </svg>
+          {/* Smooth Clockwise-Rotating 3D Perspective Dotted Orbit Ring */}
+          <div className="hero-orbit-ring-wrap" aria-hidden="true">
+            <svg className="hero-orbit-ring-svg" viewBox="0 0 500 500" fill="none">
+              <g className="hero-orbit-clockwise">
+                <circle
+                  cx="250"
+                  cy="250"
+                  r="224"
+                  stroke="rgba(255,255,255,0.28)"
+                  strokeWidth="2.2"
+                  strokeDasharray="3 11"
+                  strokeLinecap="round"
+                />
+                <circle
+                  cx="250"
+                  cy="250"
+                  r="192"
+                  stroke="rgba(255,126,182,0.18)"
+                  strokeWidth="1.5"
+                  strokeDasharray="2 14"
+                  strokeLinecap="round"
+                />
+                {/* Clockwise orbiting cosmic sparks riding the dotted track */}
+                <circle cx="474" cy="250" r="5" fill="#5ce1e6" className="hero-orbit-bead" />
+                <circle cx="138" cy="444" r="4.5" fill="#f5c563" className="hero-orbit-bead" />
+                <circle cx="138" cy="56" r="4.5" fill="#ff7eb6" className="hero-orbit-bead" />
+              </g>
+            </svg>
+          </div>
 
-          {/* Floating ambient 4-point sparkles */}
+          {/* Subtle diagonal shooting star streaks */}
+          <span className="hero-shooting-star streak-1" aria-hidden="true" />
+          <span className="hero-shooting-star streak-2" aria-hidden="true" />
+
+          {/* Choreographed transitioning 4-point constellation stars */}
           <span className="hero-ambient-star star-a" aria-hidden="true">✦</span>
           <span className="hero-ambient-star star-b" aria-hidden="true">✦</span>
           <span className="hero-ambient-star star-c" aria-hidden="true">✦</span>
           <span className="hero-ambient-star star-d" aria-hidden="true">✦</span>
+          <span className="hero-ambient-star star-e" aria-hidden="true">✧</span>
+          <span className="hero-ambient-star star-f" aria-hidden="true">✦</span>
 
           <div className="hero-logo-lockup">
             <div className="hero-logo-float">

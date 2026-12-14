@@ -253,7 +253,9 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
               {filtered.length === 0 && (
                 <tr>
                   <td colSpan={6} style={{ textAlign: 'center', padding: 28, color: 'var(--text-muted)' }}>
-                    No squads match your filter yet.
+                    {teams.length === 0
+                      ? 'No squads on the leaderboard yet — standings appear live once the hunt begins!'
+                      : 'No squads match your filter.'}
                   </td>
                 </tr>
               )}

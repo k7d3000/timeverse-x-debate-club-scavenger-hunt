@@ -55,7 +55,6 @@ export const ScavengerHuntView: React.FC<ScavengerHuntViewProps> = ({
   const [codeInputs, setCodeInputs] = useState<Record<string, string>>({});
   const [feedback, setFeedback] = useState<Record<string, { type: 'error' | 'success'; msg: string }>>({});
   const [activeMiniGameStation, setActiveMiniGameStation] = useState<StationConfig | null>(null);
-  const [showDemoCodes, setShowDemoCodes] = useState(false);
   const [nowTick, setNowTick] = useState(Date.now());
   const confettiCanvasRef = useRef<HTMLCanvasElement | null>(null);
 
@@ -502,56 +501,6 @@ export const ScavengerHuntView: React.FC<ScavengerHuntViewProps> = ({
             {activeEra === 'future' && 'FINISH AT DEBATE CLUB BOOTH ★'}
           </span>
         </div>
-      </div>
-
-      {/* Collapsible Demo / Preview Helper so organizers & testers can try codes fast */}
-      <div className="demo-helper-drawer">
-        <div>
-          <strong style={{ color: 'var(--text-primary)' }}>Testing from your desk?</strong>{' '}
-          Campus checkpoints accept physical booth codes or QR scan URLs (like{' '}
-          <code className="font-mono">?code=REWIND</code>).
-        </div>
-        <button
-          type="button"
-          id="toggle-demo-codes-btn"
-          className="tv-btn tv-btn-ghost tv-btn-sm"
-          onClick={() => setShowDemoCodes((v) => !v)}
-        >
-          {showDemoCodes ? 'Hide Demo Codes' : 'Show Sample Booth Codes'}
-        </button>
-
-        {showDemoCodes && (
-          <div
-            style={{
-              width: '100%',
-              display: 'flex',
-              flexWrap: 'wrap',
-              gap: 10,
-              paddingTop: 10,
-              borderTop: '1px solid rgba(255,255,255,0.08)',
-              fontFamily: 'var(--font-mono)',
-              fontSize: '0.78rem',
-            }}
-          >
-            {stations
-              .filter((s) => s.kind === 'campus_code')
-              .map((s) => (
-                <span
-                  key={s.id}
-                  style={{
-                    padding: '4px 10px',
-                    borderRadius: 8,
-                    background: 'rgba(255,255,255,0.06)',
-                  }}
-                >
-                  {s.era.toUpperCase()}: <strong style={{ color: 'var(--past-color)' }}>{s.passcode}</strong>
-                </span>
-              ))}
-            <span style={{ color: 'var(--text-muted)' }}>
-              (Edit codes anytime in Admin Panel · PIN: {EVENT_INFO.adminPin})
-            </span>
-          </div>
-        )}
       </div>
 
       {/* Interactive Era Mini-Game Modal */}

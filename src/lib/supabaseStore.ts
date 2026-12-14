@@ -1,5 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import { DEFAULT_STATIONS, SEEDED_DEMO_TEAMS } from '../data/huntConfig';
+import { DEFAULT_STATIONS, EVENT_INFO } from '../data/huntConfig';
 import type { SquadEmblemId, StationConfig, StationOverride, TeamRecord } from '../types/hunt';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
@@ -12,9 +12,19 @@ if (isSupabaseConfigured && SUPABASE_URL && SUPABASE_ANON_KEY) {
   supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 }
 
-const TEAMS_STORAGE_KEY = 'timeverse_hunt_teams_v1';
-const ACTIVE_TEAM_STORAGE_KEY = 'timeverse_active_team_id_v1';
+const TEAMS_STORAGE_KEY = 'timeverse_hunt_teams_v2';
+const ACTIVE_TEAM_STORAGE_KEY = 'timeverse_active_team_id_v2';
 const OVERRIDES_STORAGE_KEY = 'timeverse_station_overrides_v1';
+const REG_OPEN_STORAGE_KEY = 'timeverse_registration_open_v1';
+const SETTINGS_ROW_ID = '__event_settings__';
+
+// Clean up any legacy v1 demo-seeded localStorage data automatically
+try {
+  localStorage.removeItem('timeverse_hunt_teams_v1');
+  localStorage.removeItem('timeverse_active_team_id_v1');
+} catch {
+  // ignore
+}
 
 let syncChannel: BroadcastChannel | null = null;
 try {
@@ -83,13 +93,10 @@ export function sortTeamsForLeaderboard(teams: TeamRecord[]): TeamRecord[] {
 function readLocalTeams(): TeamRecord[] {
   try {
     const raw = localStorage.getItem(TEAMS_STORAGE_KEY);
-    if (!raw) {
-      localStorage.setItem(TEAMS_STORAGE_KEY, JSON.stringify(SEEDED_DEMO_TEAMS));
-      return SEEDED_DEMO_TEAMS;
-    }
+    if (!raw) return [];
     return JSON.parse(raw) as TeamRecord[];
   } catch {
-    return SEEDED_DEMO_TEAMS;
+    return [];
   }
 }
 
@@ -115,6 +122,25 @@ function writeLocalOverrides(overrides: Record<string, StationOverride>) {
   try {
     localStorage.setItem(OVERRIDES_STORAGE_KEY, JSON.stringify(overrides));
     syncChannel?.postMessage({ type: 'overrides_updated' });
+  } catch {
+    // ignore
+  }
+}
+
+function readLocalRegistrationOpen(): boolean {
+  try {
+    const raw = localStorage.getItem(REG_OPEN_STORAGE_KEY);
+    if (raw === null) return EVENT_INFO.registrationOpenByDefault;
+    return raw === 'true';
+  } catch {
+    return EVENT_INFO.registrationOpenByDefault;
+  }
+}
+
+function writeLocalRegistrationOpen(open: boolean) {
+  try {
+    localStorage.setItem(REG_OPEN_STORAGE_KEY, String(open));
+    syncChannel?.postMessage({ type: 'settings_updated' });
   } catch {
     // ignore
   }
@@ -216,12 +242,35 @@ export async function deleteTeam(teamId: string): Promise<void> {
   writeLocalTeams(next);
 }
 
-export async function resetDemoTeams(): Promise<TeamRecord[]> {
+export async function deleteAllTeams(): Promise<void> {
   if (supabase) {
-    return fetchTeams();
+    await supabase.from('teams').delete().neq('id', '');
   }
-  writeLocalTeams(SEEDED_DEMO_TEAMS);
-  return sortTeamsForLeaderboard(SEEDED_DEMO_TEAMS);
+  writeLocalTeams([]);
+  setStoredActiveTeamId(null);
+}
+
+export async function fetchRegistrationOpen(): Promise<boolean> {
+  if (supabase) {
+    const { data, error } = await supabase
+      .from('station_overrides')
+      .select('payload')
+      .eq('id', SETTINGS_ROW_ID)
+      .maybeSingle();
+    if (!error && data && typeof (data.payload as { registrationOpen?: boolean })?.registrationOpen === 'boolean') {
+      return Boolean((data.payload as { registrationOpen?: boolean }).registrationOpen);
+    }
+  }
+  return readLocalRegistrationOpen();
+}
+
+export async function saveRegistrationOpen(open: boolean): Promise<void> {
+  if (supabase) {
+    await supabase
+      .from('station_overrides')
+      .upsert({ id: SETTINGS_ROW_ID, payload: { registrationOpen: open } });
+  }
+  writeLocalRegistrationOpen(open);
 }
 
 export async function fetchStationOverrides(): Promise<Record<string, StationOverride>> {
@@ -230,6 +279,7 @@ export async function fetchStationOverrides(): Promise<Record<string, StationOve
     if (!error && data) {
       const map: Record<string, StationOverride> = {};
       for (const row of data as Array<{ id: string; payload: StationOverride }>) {
+        if (row.id === SETTINGS_ROW_ID) continue;
         map[row.id] = { ...row.payload, id: row.id };
       }
       return map;
@@ -251,7 +301,7 @@ export async function saveStationOverride(override: StationOverride): Promise<vo
 
 export async function resetAllStationOverrides(): Promise<void> {
   if (supabase) {
-    await supabase.from('station_overrides').delete().neq('id', '');
+    await supabase.from('station_overrides').delete().neq('id', SETTINGS_ROW_ID);
     return;
   }
   writeLocalOverrides({});
@@ -282,7 +332,11 @@ export function subscribeToLiveUpdates(onChange: () => void): () => void {
   }
 
   const storageHandler = (e: StorageEvent) => {
-    if (e.key === TEAMS_STORAGE_KEY || e.key === OVERRIDES_STORAGE_KEY) {
+    if (
+      e.key === TEAMS_STORAGE_KEY ||
+      e.key === OVERRIDES_STORAGE_KEY ||
+      e.key === REG_OPEN_STORAGE_KEY
+    ) {
       onChange();
     }
   };

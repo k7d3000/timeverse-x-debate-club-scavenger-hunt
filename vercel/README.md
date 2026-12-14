@@ -14,6 +14,6 @@ This repository is pre-configured for automatic **Vercel** deployment via `verce
 | --- | --- | --- |
 | `VITE_SUPABASE_URL` | Optional (for live multi-device sync) | Your Supabase Project URL (`https://<ref>.supabase.co`) |
 | `VITE_SUPABASE_ANON_KEY` | Optional (for live multi-device sync) | Your Supabase public `anon` key |
-| `VITE_ADMIN_PIN` | Optional (defaults to `2026`) | Organizer PIN for the GUtech Debate Club Admin Panel |
+| `VITE_ADMIN_PIN` | Optional | Custom organizer PIN for the GUtech Debate Club Admin Panel |
 
 > **Tip:** Without the Supabase variables set, the deployed Vercel site still works immediately in **Local Live Mode**. As soon as you add the Supabase env vars and redeploy, every phone on campus syncs to the shared live leaderboard!

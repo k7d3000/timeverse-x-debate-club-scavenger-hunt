@@ -18,7 +18,9 @@ export const EVENT_INFO = {
   eventStartISO: '2026-12-16T15:00:00+04:00',
   eventEndISO: '2026-12-16T21:00:00+04:00',
   debateCredit: 'A GUtech Debate Club Original',
-  adminPin: import.meta.env.VITE_ADMIN_PIN || '2026',
+  adminPin: import.meta.env.VITE_ADMIN_PIN || '849263',
+  registrationOpenByDefault: false,
+  secretBypassSquadName: 'admin0011',
 };
 
 export const SQUAD_EMBLEMS: { id: SquadEmblemId; label: string }[] = [
@@ -102,7 +104,7 @@ export const DEFAULT_STATIONS: StationConfig[] = [
     passcode: 'REWIND',
     hints: [
       'Head toward the Retro & Nostalgia section near the classic cartoon and street games booths.',
-      'Look for the TimeVerse Debate Club QR/sticker tag right beside the Old-Style Baqala menu board (Demo code: REWIND).',
+      'Look for the TimeVerse Debate Club QR/sticker tag right beside the Old-Style Baqala menu board.',
     ],
     points: 200,
     successFact:
@@ -141,7 +143,7 @@ export const DEFAULT_STATIONS: StationConfig[] = [
     passcode: 'DRIFT26',
     hints: [
       'Follow the sound of roaring engines and tournament hype in the Present Zone.',
-      'Check the TimeVerse banner stand next to MDK Racing & PlayStation 5 free play (Demo code: DRIFT26).',
+      'Check the TimeVerse banner stand next to MDK Racing & PlayStation 5 free play.',
     ],
     points: 200,
     successFact:
@@ -180,7 +182,7 @@ export const DEFAULT_STATIONS: StationConfig[] = [
     passcode: 'NEURAL',
     hints: [
       'Walk into the Future Zone where the Beat Saber VR rigs and Robot Exhibition are set up.',
-      'Spot the cyan-bordered TimeVerse card at the Future Tech Showcase booth (Demo code: NEURAL).',
+      'Spot the cyan-bordered TimeVerse card at the Future Tech Showcase booth.',
     ],
     points: 200,
     successFact:
@@ -217,61 +219,5 @@ export const SNOONU_TICKET_STEPS = [
   'Confirm & pay — see you in time!',
 ];
 
-export const SEEDED_DEMO_TEAMS: TeamRecord[] = [
-  {
-    id: 'demo-team-1',
-    name: 'Chrono Orators',
-    memberTag: '@gutech.alzahra',
-    emblem: 'debate',
-    startedAt: Date.now() - 1000 * 60 * 38,
-    completedAt: Date.now() - 1000 * 60 * 14,
-    completedStations: ['past-1', 'past-2', 'present-1', 'present-2', 'future-1', 'future-2'],
-    hintsUsed: {},
-    score: 1400,
-    verificationCode: 'TV-DC-9A4K',
-    prizeClaimed: true,
-    isDemo: true,
-  },
-  {
-    id: 'demo-team-2',
-    name: 'VHS Drifters',
-    memberTag: '@muscat_retro',
-    emblem: 'cassette',
-    startedAt: Date.now() - 1000 * 60 * 44,
-    completedAt: Date.now() - 1000 * 60 * 15,
-    completedStations: ['past-1', 'past-2', 'present-1', 'present-2', 'future-1', 'future-2'],
-    hintsUsed: { 'present-1': 1 },
-    score: 1375,
-    verificationCode: 'TV-DC-3M7X',
-    prizeClaimed: false,
-    isDemo: true,
-  },
-  {
-    id: 'demo-team-3',
-    name: 'Quantum Falcons',
-    memberTag: '@salim.eng',
-    emblem: 'cyber',
-    startedAt: Date.now() - 1000 * 60 * 27,
-    completedAt: null,
-    completedStations: ['past-1', 'past-2', 'present-1', 'present-2', 'future-1'],
-    hintsUsed: { 'future-1': 1 },
-    score: 1075,
-    verificationCode: 'TV-DC-7Q2P',
-    prizeClaimed: false,
-    isDemo: true,
-  },
-  {
-    id: 'demo-team-4',
-    name: 'SpaceToon Legends',
-    memberTag: '@noor.cs',
-    emblem: 'gamepad',
-    startedAt: Date.now() - 1000 * 60 * 19,
-    completedAt: null,
-    completedStations: ['past-1', 'past-2', 'present-1'],
-    hintsUsed: {},
-    score: 650,
-    verificationCode: 'TV-DC-5R8N',
-    prizeClaimed: false,
-    isDemo: true,
-  },
-];
+/** Clean slate — zero seeded teams */
+export const SEEDED_DEMO_TEAMS: TeamRecord[] = [];

@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { EVENT_INFO } from './data/huntConfig';
 import {
+  deleteAllTeams,
   deleteTeam,
+  fetchRegistrationOpen,
   fetchStationOverrides,
   fetchTeams,
   generateTeamId,
@@ -9,7 +11,7 @@ import {
   getStoredActiveTeamId,
   mergeStations,
   resetAllStationOverrides,
-  resetDemoTeams,
+  saveRegistrationOpen,
   saveStationOverride,
   setStoredActiveTeamId,
   sortTeamsForLeaderboard,
@@ -56,6 +58,7 @@ export function App() {
   const [warpingEra, setWarpingEra] = useState<EraId | null>(null);
   const [teams, setTeams] = useState<TeamRecord[]>([]);
   const [overrides, setOverrides] = useState<Record<string, StationOverride>>({});
+  const [registrationOpen, setRegistrationOpen] = useState<boolean>(EVENT_INFO.registrationOpenByDefault);
   const [activeTeamId, setActiveTeamId] = useState<string | null>(() => getStoredActiveTeamId());
   const [showLandingHero, setShowLandingHero] = useState<boolean>(() => !getStoredActiveTeamId());
   const [pendingQrCode, setPendingQrCode] = useState<string | null>(() => {
@@ -70,12 +73,14 @@ export function App() {
   );
 
   const loadData = useCallback(async () => {
-    const [loadedTeams, loadedOverrides] = await Promise.all([
+    const [loadedTeams, loadedOverrides, loadedRegOpen] = await Promise.all([
       fetchTeams(),
       fetchStationOverrides(),
+      fetchRegistrationOpen(),
     ]);
     setTeams(loadedTeams);
     setOverrides(loadedOverrides);
+    setRegistrationOpen(loadedRegOpen);
 
     // If a persisted team ID was deleted externally, fall back cleanly to hero registration
     const storedId = getStoredActiveTeamId();
@@ -114,6 +119,10 @@ export function App() {
   };
 
   const handleStartSquad = async (name: string, memberTag: string, emblem: SquadEmblemId) => {
+    const isAllowed =
+      registrationOpen || name.trim().toLowerCase() === EVENT_INFO.secretBypassSquadName.toLowerCase();
+    if (!isAllowed) return;
+
     const newTeam: TeamRecord = {
       id: generateTeamId(),
       name,
@@ -182,6 +191,22 @@ export function App() {
     await loadData();
   };
 
+  const handleDeleteAllTeams = async () => {
+    await deleteAllTeams();
+    setActiveTeamId(null);
+    setStoredActiveTeamId(null);
+    setShowLandingHero(true);
+    setTeams([]);
+    await loadData();
+  };
+
+  const handleToggleRegistration = async () => {
+    const next = !registrationOpen;
+    setRegistrationOpen(next);
+    await saveRegistrationOpen(next);
+    await loadData();
+  };
+
   const handleSaveStation = async (override: StationOverride) => {
     await saveStationOverride(override);
     await loadData();
@@ -189,11 +214,6 @@ export function App() {
 
   const handleResetStations = async () => {
     await resetAllStationOverrides();
-    await loadData();
-  };
-
-  const handleResetDemoTeams = async () => {
-    await resetDemoTeams();
     await loadData();
   };
 
@@ -327,6 +347,7 @@ export function App() {
           <HeroLanding
             activeTeam={activeTeam}
             totalStations={stations.length}
+            registrationOpen={registrationOpen}
             onStartSquad={handleStartSquad}
             onResumeHunt={(era) => {
               setShowLandingHero(false);
@@ -378,11 +399,13 @@ export function App() {
           <AdminPanelView
             teams={teams}
             stations={stations}
+            registrationOpen={registrationOpen}
+            onToggleRegistration={handleToggleRegistration}
             onTogglePrizeClaimed={handleTogglePrizeClaimed}
             onDeleteTeam={handleDeleteTeam}
+            onDeleteAllTeams={handleDeleteAllTeams}
             onSaveStation={handleSaveStation}
             onResetStations={handleResetStations}
-            onResetDemoTeams={handleResetDemoTeams}
           />
         )}
       </main>

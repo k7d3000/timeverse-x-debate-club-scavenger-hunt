@@ -13,7 +13,7 @@ An interactive, poster-faithful campus + mobile web scavenger hunt built for **T
     2. **Buzzer Battle: Rhetoric Reflex** (timed Debate Club logical fallacy & rebuttal challenge)
     3. **Chronos Portal Override** (holographic 3-ring orbital alignment + quantum sequence matrix)
 - **Verifiable Digital Victory Pass** — Generates a unique `TV-DC-XXXX` pass code with final score & completion time to show Debate Club staff at the finish booth.
-- **Live Multi-Device Leaderboard & Organizer Admin Panel** — PIN-protected (`2026` by default) console to verify Victory Passes, mark prizes claimed, edit clues/codes live, copy booth QR links, and export CSV results.
+- **Live Multi-Device Leaderboard & Organizer Admin Panel** — PIN-protected console to verify Victory Passes, mark prizes claimed, toggle public registration, edit clues/codes live, copy booth QR links, and export CSV results.
 - **TimeVerse Event Showcase & Sponsors Board** — Poster-faithful **PLAY THROUGH TIME** gaming lineup, Snoonu ticket guide, and official event sponsors.
 
 ## Quick Start
@@ -25,7 +25,7 @@ npm run dev
 
 ## Enabling Live Multi-Device Sync (Supabase)
 
-The app works immediately out of the box in **Local Live Mode** (syncs across browser tabs with realistic demo squads). To enable live multi-phone sync across campus:
+The app works immediately out of the box in **Local Live Mode** (syncs across browser tabs). To enable live multi-phone sync across campus:
 
 1. Create a free project at [supabase.com](https://supabase.com).
 2. Run [`supabase/schema.sql`](./supabase/schema.sql) in the Supabase SQL Editor.
@@ -33,10 +33,10 @@ The app works immediately out of the box in **Local Live Mode** (syncs across br
    ```env
    VITE_SUPABASE_URL=your-project-url
    VITE_SUPABASE_ANON_KEY=your-anon-key
-   VITE_ADMIN_PIN=2026
+   VITE_ADMIN_PIN=your-secret-organizer-pin
    ```
 4. Deploy to Vercel, Netlify, or GitHub Pages.
 
 ## Customizing Clues & Booth Codes
 
-Edit [`src/data/huntConfig.ts`](./src/data/huntConfig.ts) **or** update them live anytime inside the **Admin** tab (`PIN: 2026`).
+Edit [`src/data/huntConfig.ts`](./src/data/huntConfig.ts) **or** update them live anytime inside the **Admin** tab.
