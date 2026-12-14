@@ -21,7 +21,8 @@ export const EVENT_INFO = {
   adminPin: import.meta.env.VITE_ADMIN_PIN || '849263',
   registrationOpenByDefault: false,
   secretBypassSquadName: 'admin0011',
-  whatsappGroupUrl: import.meta.env.VITE_WHATSAPP_URL || 'https://chat.whatsapp.com/',
+  whatsappGroupUrl:
+    import.meta.env.VITE_WHATSAPP_URL || 'https://chat.whatsapp.com/LBE6D5UOtYX95s14DMBBzb',
   whatsappGateAnswers: ['debate', 'talk', 'things'] as const,
 };
 
