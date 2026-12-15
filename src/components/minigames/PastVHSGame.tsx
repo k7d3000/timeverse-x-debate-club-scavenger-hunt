@@ -15,7 +15,7 @@ const RETRO_QUESTIONS = [
   {
     prompt:
       'On classic SpaceToon TV, which "planet" broadcast action-packed adventure cartoons like Detective Conan and Dragon Ball?',
-    options: ['Planet of Action (كوكب أكشن)', 'Planet of Comedy', 'Planet of History', 'Planet of Sports'],
+    options: ['Planet of Action', 'Planet of Comedy', 'Planet of History', 'Planet of Sports'],
     correctIdx: 0,
   },
   {

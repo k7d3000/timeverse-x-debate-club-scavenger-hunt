@@ -125,7 +125,7 @@ const BUZZER_ROUNDS = [
       '"Everyone at GUtech is lining up for the PS5 Free Play arena, so the Present Era is objectively the greatest era in history!"',
     question: 'Buzz in with the logical fallacy committed here:',
     options: [
-      'Ad Populum (Bandwagon Fallacy)',
+      'Ad Populum',
       'Strawman Fallacy',
       'Circular Reasoning',
       'Slippery Slope',
@@ -146,14 +146,14 @@ const BUZZER_ROUNDS = [
     correctIdx: 1,
   },
   {
-    tag: 'ROUND 03 · RED HERRING ALERT',
+    tag: 'ROUND 03 · CROSS-EXAMINATION',
     statement:
       'Question: "Should universities fund student esports tournaments?" Speaker replies: "Look, campus parking has been really crowded lately, and that proves we need better transit!"',
     question: 'What rhetorical tactic did the speaker just pull?',
     options: [
       'Valid Statistical Evidence',
       'Appeal to Authority',
-      'Red Herring (Changing the Subject)',
+      'Red Herring',
       'False Dilemma',
     ],
     correctIdx: 2,
