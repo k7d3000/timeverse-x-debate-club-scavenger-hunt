@@ -3,6 +3,8 @@ import { triggerAnswerFeedback } from '../../lib/soundFx';
 import { CyberCubeIcon } from '../Icons';
 
 interface FutureQuantumGameProps {
+  wrongPenalty?: number;
+  onWrongPenalty?: () => void;
   onSuccess: () => void;
   onClose: () => void;
 }
@@ -16,7 +18,12 @@ const QUANTUM_NODES = [
 
 const SEQUENCE = [0, 3, 1, 2];
 
-export const FutureQuantumGame: React.FC<FutureQuantumGameProps> = ({ onSuccess, onClose }) => {
+export const FutureQuantumGame: React.FC<FutureQuantumGameProps> = ({
+  wrongPenalty = 0,
+  onWrongPenalty,
+  onSuccess,
+  onClose,
+}) => {
   // Phase 1: 3 orbital rings rotated in multiples of 45 deg; goal is all 0 (mod 360)
   const [phase, setPhase] = useState<'rings' | 'matrix'>('rings');
   const [ringAngles, setRingAngles] = useState<[number, number, number]>([135, 225, 90]);
@@ -77,7 +84,9 @@ export const FutureQuantumGame: React.FC<FutureQuantumGameProps> = ({ onSuccess,
       }
     } else {
       triggerAnswerFeedback('wrong');
-      setMatrixError('Quantum desync detected! Replaying transmission sequence...');
+      onWrongPenalty?.();
+      const penaltyTag = wrongPenalty > 0 ? ` (-${wrongPenalty} PTS)` : '';
+      setMatrixError(`Quantum desync detected!${penaltyTag} Replaying transmission sequence...`);
       window.setTimeout(() => playSequence(), 850);
     }
   };

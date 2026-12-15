@@ -102,6 +102,12 @@ export const HowToPlayModal: React.FC<HowToPlayModalProps> = ({ onClose }) => {
                   <strong>guaranteed minimum floor</strong> so solving it always earns points.
                 </li>
                 <li>
+                  <strong>Wrong-Answer Penalty (On-Screen Only):</strong> Guess carefully on
+                  on-screen puzzles &amp; mini-games — each wrong answer deducts{' '}
+                  <code>-10</code> to <code>-20 PTS</code> (physical booth codes have{' '}
+                  <strong>no</strong> wrong-answer penalty).
+                </li>
+                <li>
                   <strong>Optional Hints:</strong> Stuck? Hint 1 costs <code>-25 PTS</code> and Hint
                   2 costs <code>-50 PTS</code>.
                 </li>

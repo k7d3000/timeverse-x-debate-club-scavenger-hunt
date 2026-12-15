@@ -157,6 +157,7 @@ export const DEFAULT_STATIONS: StationConfig[] = [
     minPoints: 60,
     decayIntervalMinutes: 5,
     decayPenalty: 30,
+    wrongAnswerPenalty: 0,
     successFact:
       'Artifact 01 recovered! Debate spark: Did growing up before smartphones build stronger friendships?',
   },
@@ -181,6 +182,7 @@ export const DEFAULT_STATIONS: StationConfig[] = [
     minPoints: 80,
     decayIntervalMinutes: 2,
     decayPenalty: 40,
+    wrongAnswerPenalty: 10,
     successFact:
       'Broadcast locked! The 1996 tape reel is permanently stamped to your passport.',
   },
@@ -204,6 +206,7 @@ export const DEFAULT_STATIONS: StationConfig[] = [
     minPoints: 110,
     decayIntervalMinutes: 2,
     decayPenalty: 60,
+    wrongAnswerPenalty: 15,
     successFact:
       'Cartridge decrypted! Few squads remember 1990s console history under the clock.',
   },
@@ -227,6 +230,7 @@ export const DEFAULT_STATIONS: StationConfig[] = [
     minPoints: 160,
     decayIntervalMinutes: 5,
     decayPenalty: 80,
+    wrongAnswerPenalty: 0,
     successFact:
       'NIGHTMARE CLEARED! You cracked the Past Era’s hardest vault!',
   },
@@ -252,6 +256,7 @@ export const DEFAULT_STATIONS: StationConfig[] = [
     minPoints: 60,
     decayIntervalMinutes: 5,
     decayPenalty: 30,
+    wrongAnswerPenalty: 0,
     successFact:
       'Pit-lane cleared! Keep moving before the clock eats into your next bonus.',
   },
@@ -276,6 +281,7 @@ export const DEFAULT_STATIONS: StationConfig[] = [
     minPoints: 95,
     decayIntervalMinutes: 2,
     decayPenalty: 50,
+    wrongAnswerPenalty: 10,
     successFact:
       'Order in the hall! You proved you are human AND dominated the Debate Club Buzzer.',
   },
@@ -299,6 +305,7 @@ export const DEFAULT_STATIONS: StationConfig[] = [
     minPoints: 120,
     decayIntervalMinutes: 2,
     decayPenalty: 65,
+    wrongAnswerPenalty: 15,
     successFact:
       'Sharp deduction! Pure tournament combinatorics + classical debate rhetoric.',
   },
@@ -322,6 +329,7 @@ export const DEFAULT_STATIONS: StationConfig[] = [
     minPoints: 170,
     decayIntervalMinutes: 3,
     decayPenalty: 95,
+    wrongAnswerPenalty: 20,
     successFact:
       'UNBELIEVABLE! You dismantled the Devil’s Advocate Vault under live pressure!',
   },
@@ -347,6 +355,7 @@ export const DEFAULT_STATIONS: StationConfig[] = [
     minPoints: 60,
     decayIntervalMinutes: 5,
     decayPenalty: 30,
+    wrongAnswerPenalty: 0,
     successFact:
       'Neural handshake accepted! Deeper systems in the Future core await.',
   },
@@ -371,6 +380,7 @@ export const DEFAULT_STATIONS: StationConfig[] = [
     minPoints: 100,
     decayIntervalMinutes: 2,
     decayPenalty: 55,
+    wrongAnswerPenalty: 10,
     successFact:
       'Portal core stabilized! Ready for raw machine-code decryption?',
   },
@@ -394,6 +404,7 @@ export const DEFAULT_STATIONS: StationConfig[] = [
     minPoints: 120,
     decayIntervalMinutes: 2,
     decayPenalty: 65,
+    wrongAnswerPenalty: 15,
     successFact:
       'Transmission decoded: OMAN2040! One ultimate Nightmare cipher remains.',
   },
@@ -417,6 +428,7 @@ export const DEFAULT_STATIONS: StationConfig[] = [
     minPoints: 180,
     decayIntervalMinutes: 3,
     decayPenalty: 110,
+    wrongAnswerPenalty: 20,
     successFact:
       'SINGULARITY CONQUERED! You have earned legendary status in the GUtech Debate Club TimeVerse.',
   },

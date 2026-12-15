@@ -3,6 +3,8 @@ import { triggerAnswerFeedback } from '../../lib/soundFx';
 import { CassetteIcon } from '../Icons';
 
 interface PastVHSGameProps {
+  wrongPenalty?: number;
+  onWrongPenalty?: () => void;
   onSuccess: () => void;
   onClose: () => void;
 }
@@ -46,7 +48,12 @@ function scrambleText(text: string, clarity: number): string {
     .join('');
 }
 
-export const PastVHSGame: React.FC<PastVHSGameProps> = ({ onSuccess, onClose }) => {
+export const PastVHSGame: React.FC<PastVHSGameProps> = ({
+  wrongPenalty = 0,
+  onWrongPenalty,
+  onSuccess,
+  onClose,
+}) => {
   const [phase, setPhase] = useState<'tune' | 'trivia'>('tune');
   const [freq, setFreq] = useState(89.2);
   const [audioOn, setAudioOn] = useState(false);
@@ -341,7 +348,9 @@ export const PastVHSGame: React.FC<PastVHSGameProps> = ({ onSuccess, onClose }) 
       }, 480);
     } else {
       triggerAnswerFeedback('wrong');
-      setWrongMsg('Static interference! Rewind that thought and pick another answer.');
+      onWrongPenalty?.();
+      const penaltyTag = wrongPenalty > 0 ? ` (-${wrongPenalty} PTS)` : '';
+      setWrongMsg(`Static interference!${penaltyTag} Rewind that thought and pick another answer.`);
       window.setTimeout(() => {
         setSelectedIdx(null);
       }, 650);

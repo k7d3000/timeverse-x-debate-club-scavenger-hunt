@@ -325,6 +325,19 @@ export function App() {
     await loadData();
   };
 
+  const handleWrongPenalty = async (penalty: number) => {
+    if (!activeTeam || penalty <= 0) return;
+    const updated: TeamRecord = {
+      ...activeTeam,
+      score: Math.max(0, activeTeam.score - penalty),
+    };
+    setTeams((prev) =>
+      sortTeamsForLeaderboard(prev.map((t) => (t.id === updated.id ? updated : t)))
+    );
+    await upsertTeam(updated);
+    await loadData();
+  };
+
   const handleTogglePrizeClaimed = async (team: TeamRecord) => {
     await upsertTeam({ ...team, prizeClaimed: !team.prizeClaimed });
     await loadData();
@@ -579,6 +592,7 @@ export function App() {
             }}
             onSolveStation={handleSolveStation}
             onUseHint={handleUseHint}
+            onWrongPenalty={handleWrongPenalty}
             onOpenLeaderboard={() => {
               setView('leaderboard');
               window.scrollTo({ top: 0, behavior: 'smooth' });

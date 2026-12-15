@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { triggerAnswerFeedback } from '../../lib/soundFx';
 import {
   CassetteIcon,
@@ -11,6 +11,8 @@ import {
 } from '../Icons';
 
 interface PresentBuzzerGameProps {
+  wrongPenalty?: number;
+  onWrongPenalty?: () => void;
   onSuccess: () => void;
   onClose: () => void;
 }
@@ -160,7 +162,12 @@ const BUZZER_ROUNDS = [
 
 const ROUND_SECONDS = 18;
 
-export const PresentBuzzerGame: React.FC<PresentBuzzerGameProps> = ({ onSuccess, onClose }) => {
+export const PresentBuzzerGame: React.FC<PresentBuzzerGameProps> = ({
+  wrongPenalty = 0,
+  onWrongPenalty,
+  onSuccess,
+  onClose,
+}) => {
   // Stage 1: 3-round Google-style visual tile check before entering the questions
   const [stage, setStage] = useState<'tilecheck' | 'buzzer'>('tilecheck');
   const [tileRoundIdx, setTileRoundIdx] = useState(0);
@@ -172,21 +179,24 @@ export const PresentBuzzerGame: React.FC<PresentBuzzerGameProps> = ({ onSuccess,
   const [timeLeft, setTimeLeft] = useState(ROUND_SECONDS);
   const [status, setStatus] = useState<'playing' | 'timeout' | 'wrong'>('playing');
   const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
+  const onWrongPenaltyRef = useRef(onWrongPenalty);
+  onWrongPenaltyRef.current = onWrongPenalty;
 
   useEffect(() => {
     if (stage !== 'buzzer' || status !== 'playing' || selectedIdx !== null) return;
     const timer = window.setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev <= 0.1) {
-          setStatus('timeout');
-          triggerAnswerFeedback('wrong');
-          return 0;
-        }
-        return Math.max(0, Number((prev - 0.1).toFixed(1)));
-      });
+      setTimeLeft((prev) => Math.max(0, Number((prev - 0.1).toFixed(1))));
     }, 100);
     return () => window.clearInterval(timer);
   }, [stage, status, selectedIdx, roundIdx]);
+
+  useEffect(() => {
+    if (stage === 'buzzer' && status === 'playing' && selectedIdx === null && timeLeft <= 0) {
+      setStatus('timeout');
+      triggerAnswerFeedback('wrong');
+      onWrongPenaltyRef.current?.();
+    }
+  }, [stage, status, selectedIdx, timeLeft]);
 
   const currentTileRound = TILE_CHECK_ROUNDS[tileRoundIdx];
 
@@ -217,8 +227,10 @@ export const PresentBuzzerGame: React.FC<PresentBuzzerGameProps> = ({ onSuccess,
       }
     } else {
       triggerAnswerFeedback('wrong');
+      onWrongPenalty?.();
+      const penaltyTag = wrongPenalty > 0 ? ` (-${wrongPenalty} PTS)` : '';
       setTileError(
-        `Almost! Select ALL ${expectedIds.length} tiles matching "${currentTileRound.title}" and no extra squares.`
+        `Almost!${penaltyTag} Select ALL ${expectedIds.length} tiles matching "${currentTileRound.title}" and no extra squares.`
       );
     }
   };
@@ -240,6 +252,7 @@ export const PresentBuzzerGame: React.FC<PresentBuzzerGameProps> = ({ onSuccess,
       }, 500);
     } else {
       triggerAnswerFeedback('wrong');
+      onWrongPenalty?.();
       setStatus('wrong');
     }
   };
@@ -378,8 +391,8 @@ export const PresentBuzzerGame: React.FC<PresentBuzzerGameProps> = ({ onSuccess,
             <div style={{ marginTop: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
               <div className="feedback-banner error">
                 {status === 'timeout'
-                  ? 'Buzzer expired! The floor yields — hit retry to take this round again.'
-                  : 'Objection overruled! Not quite the right call — give this round another shot.'}
+                  ? `Buzzer expired!${wrongPenalty > 0 ? ` (-${wrongPenalty} PTS)` : ''} The floor yields — hit retry to take this round again.`
+                  : `Objection overruled!${wrongPenalty > 0 ? ` (-${wrongPenalty} PTS)` : ''} Not quite the right call — give this round another shot.`}
               </div>
               <button type="button" className="tv-btn tv-btn-present tv-btn-sm" onClick={handleRetryRound}>
                 Retry Round {roundIdx + 1} ►

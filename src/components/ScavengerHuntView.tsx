@@ -29,6 +29,7 @@ interface ScavengerHuntViewProps {
   onSelectEra: (era: EraId) => void;
   onSolveStation: (station: StationConfig) => Promise<number>;
   onUseHint: (stationId: string) => void;
+  onWrongPenalty: (penalty: number) => void;
   onOpenLeaderboard: () => void;
   onSwitchSquad: () => void;
 }
@@ -62,6 +63,7 @@ export const ScavengerHuntView: React.FC<ScavengerHuntViewProps> = ({
   onSelectEra,
   onSolveStation,
   onUseHint,
+  onWrongPenalty,
   onOpenLeaderboard,
   onSwitchSquad,
 }) => {
@@ -214,13 +216,18 @@ export const ScavengerHuntView: React.FC<ScavengerHuntViewProps> = ({
         },
       }));
     } else {
+      const penalty = station.wrongAnswerPenalty ?? 0;
+      if (penalty > 0) {
+        onWrongPenalty(penalty);
+      }
       triggerAnswerFeedback('wrong');
       flashStationCard(station.id, 'wrong');
+      const penaltyNote = penalty > 0 ? ` (-${penalty} PTS)` : '';
       setFeedback((prev) => ({
         ...prev,
         [station.id]: {
           type: 'error',
-          msg: `Code "${entered}" didn't match this puzzle. Double-check your answer or use a hint!`,
+          msg: `Code "${entered}" didn't match this puzzle.${penaltyNote} Double-check your answer or use a hint!`,
         },
       }));
     }
@@ -602,6 +609,11 @@ export const ScavengerHuntView: React.FC<ScavengerHuntViewProps> = ({
                               {rewardInfo.msUntilNextDrop !== null
                                 ? `-${station.decayPenalty} PTS in ${formatElapsed(rewardInfo.msUntilNextDrop)} · Guaranteed floor: ${station.minPoints} PTS`
                                 : `At guaranteed minimum floor (${station.minPoints} PTS) — still worth solving!`}
+                              {(station.wrongAnswerPenalty ?? 0) > 0 && (
+                                <span style={{ color: '#fca5a5' }}>
+                                  {` · Wrong answer: -${station.wrongAnswerPenalty} PTS`}
+                                </span>
+                              )}
                             </div>
                           </>
                         ) : (
@@ -611,7 +623,10 @@ export const ScavengerHuntView: React.FC<ScavengerHuntViewProps> = ({
                               <strong>{station.minPoints} PTS</strong>
                             </span>
                             <span style={{ color: 'var(--text-muted)' }}>
-                              -{station.decayPenalty} PTS / {station.decayIntervalMinutes}m once started
+                              -{station.decayPenalty} PTS / {station.decayIntervalMinutes}m
+                              {(station.wrongAnswerPenalty ?? 0) > 0
+                                ? ` · Wrong: -${station.wrongAnswerPenalty} PTS`
+                                : ' once started'}
                             </span>
                           </div>
                         )}
@@ -743,6 +758,11 @@ export const ScavengerHuntView: React.FC<ScavengerHuntViewProps> = ({
           <div className="minigame-modal">
             {activeMiniGameStation.miniGameId === 'past_vhs' && (
               <PastVHSGame
+                wrongPenalty={activeMiniGameStation.wrongAnswerPenalty ?? 10}
+                onWrongPenalty={() => {
+                  const p = activeMiniGameStation.wrongAnswerPenalty ?? 10;
+                  if (p > 0) onWrongPenalty(p);
+                }}
                 onClose={() => setActiveMiniGameStation(null)}
                 onSuccess={() => {
                   const willComplete = team.completedStations.length + 1 >= stations.length;
@@ -755,6 +775,11 @@ export const ScavengerHuntView: React.FC<ScavengerHuntViewProps> = ({
             )}
             {activeMiniGameStation.miniGameId === 'present_buzzer' && (
               <PresentBuzzerGame
+                wrongPenalty={activeMiniGameStation.wrongAnswerPenalty ?? 10}
+                onWrongPenalty={() => {
+                  const p = activeMiniGameStation.wrongAnswerPenalty ?? 10;
+                  if (p > 0) onWrongPenalty(p);
+                }}
                 onClose={() => setActiveMiniGameStation(null)}
                 onSuccess={() => {
                   const willComplete = team.completedStations.length + 1 >= stations.length;
@@ -767,6 +792,11 @@ export const ScavengerHuntView: React.FC<ScavengerHuntViewProps> = ({
             )}
             {activeMiniGameStation.miniGameId === 'future_quantum' && (
               <FutureQuantumGame
+                wrongPenalty={activeMiniGameStation.wrongAnswerPenalty ?? 10}
+                onWrongPenalty={() => {
+                  const p = activeMiniGameStation.wrongAnswerPenalty ?? 10;
+                  if (p > 0) onWrongPenalty(p);
+                }}
                 onClose={() => setActiveMiniGameStation(null)}
                 onSuccess={() => {
                   const willComplete = team.completedStations.length + 1 >= stations.length;

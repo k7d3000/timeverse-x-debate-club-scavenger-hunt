@@ -35,6 +35,8 @@ export interface StationConfig {
   decayIntervalMinutes: number;
   /** Points deducted each time a full decayIntervalMinutes passes */
   decayPenalty: number;
+  /** Small point penalty per wrong answer on non-physical on-screen puzzles (0 for physical booths) */
+  wrongAnswerPenalty?: number;
   successFact: string;
 }
 
