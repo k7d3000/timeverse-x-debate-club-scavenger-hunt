@@ -96,10 +96,10 @@ export const HowToPlayModal: React.FC<HowToPlayModalProps> = ({ onClose }) => {
                   never penalized while working on other puzzles.
                 </li>
                 <li>
-                  <strong>Speed Bonus &amp; Time Decay:</strong> Solve fast for max points! Taking
-                  longer than a puzzle&apos;s time window (4–7 min depending on difficulty) deducts
-                  points per interval, but every puzzle has a <strong>guaranteed minimum floor</strong>{' '}
-                  so solving it always earns points.
+                  <strong>Speed Bonus &amp; Time Decay:</strong> Solve fast for max points! On-screen
+                  puzzles decay faster (every <strong>2–3 min</strong>), while physical campus
+                  missions give <strong>5 min</strong> per interval. Every puzzle has a{' '}
+                  <strong>guaranteed minimum floor</strong> so solving it always earns points.
                 </li>
                 <li>
                   <strong>Optional Hints:</strong> Stuck? Hint 1 costs <code>-25 PTS</code> and Hint
