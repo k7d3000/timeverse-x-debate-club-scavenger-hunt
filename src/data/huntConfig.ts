@@ -352,13 +352,12 @@ export const DEFAULT_STATIONS: StationConfig[] = [
     subtitle: 'Campus Checkpoint · Zone 03',
     kind: 'campus_code',
     difficulty: 'standard',
-    zoneLabel: 'Future Zone · Robot Exhibition & VR Portal',
-    riddle:
-      'Steel limbs wave, headsets bend reality, and algorithms paint new worlds. Locate the glowing cyan cipher card stationed beside the Robot Exhibition & VR Gaming arena.',
+    zoneLabel: 'Future Zone · Checkpoint',
+    riddle: 'Two words: REBOOT CARD',
     passcode: 'NEURAL',
     hints: [
-      'Walk into the Future Zone where the Beat Saber VR rigs and Robot Exhibition are set up.',
-      'Spot the cyan-bordered TimeVerse card at the Future Tech Showcase booth.',
+      'Search the Future Zone for a physical card or QR checkpoint tied to a reboot.',
+      'Scan the QR or enter the code printed on the REBOOT CARD checkpoint.',
     ],
     points: 200,
     minPoints: 60,
