@@ -2648,6 +2648,70 @@ a {
   line-height: 1.45;
 }
 
+/* Simple retro VHS channel-switch transition (Tuner -> Questions) */
+.vhs-channel-switch {
+  padding: 40px 22px;
+  border-radius: 16px;
+  background:
+    radial-gradient(ellipse 75% 75% at 50% 40%, rgba(245, 197, 99, 0.16), transparent 70%),
+    rgba(9, 10, 24, 0.92);
+  border: 1.5px solid rgba(245, 197, 99, 0.38);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  text-align: center;
+  animation: vhsFadeIn 0.22s ease-out both;
+}
+
+.vhs-switch-progress-track {
+  width: min(240px, 80%);
+  height: 6px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+  margin-top: 4px;
+}
+
+.vhs-switch-progress-fill {
+  height: 100%;
+  width: 100%;
+  transform-origin: left center;
+  background: linear-gradient(90deg, var(--past-color), var(--success));
+  box-shadow: 0 0 12px rgba(245, 197, 99, 0.7);
+  animation: vhsSweepFill 0.62s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.vhs-trivia-enter {
+  animation: vhsFadeSlideIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.vhs-question-fade {
+  animation: vhsFadeIn 0.22s ease-out both;
+}
+
+@keyframes vhsSweepFill {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@keyframes vhsFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes vhsFadeSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 /* Admin mobile team cards */
 .admin-team-cards {
   display: none;

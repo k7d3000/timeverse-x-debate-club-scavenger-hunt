@@ -54,7 +54,7 @@ export const PastVHSGame: React.FC<PastVHSGameProps> = ({
   onSuccess,
   onClose,
 }) => {
-  const [phase, setPhase] = useState<'tune' | 'trivia'>('tune');
+  const [phase, setPhase] = useState<'tune' | 'switching' | 'trivia'>('tune');
   const [freq, setFreq] = useState(89.2);
   const [audioOn, setAudioOn] = useState(false);
   const [qIndex, setQIndex] = useState(0);
@@ -67,6 +67,7 @@ export const PastVHSGame: React.FC<PastVHSGameProps> = ({
   const voiceGainRef = useRef<GainNode | null>(null);
   const voiceFilterRef = useRef<BiquadFilterNode | null>(null);
   const chatterTimerRef = useRef<number | null>(null);
+  const switchTimerRef = useRef<number | null>(null);
   const spokenLockedRef = useRef(false);
   const freqRef = useRef(freq);
   freqRef.current = freq;
@@ -245,6 +246,14 @@ export const PastVHSGame: React.FC<PastVHSGameProps> = ({
       stopAudioEngine();
     };
   }, [phase]);
+
+  useEffect(() => {
+    return () => {
+      if (switchTimerRef.current) {
+        window.clearTimeout(switchTimerRef.current);
+      }
+    };
+  }, []);
 
   // Real-time Among Us-style dual-waveform oscilloscope canvas
   useEffect(() => {
@@ -451,15 +460,34 @@ export const PastVHSGame: React.FC<PastVHSGameProps> = ({
             disabled={!isLocked}
             onClick={() => {
               stopAudioEngine();
-              setPhase('trivia');
+              setPhase('switching');
+              if (switchTimerRef.current) window.clearTimeout(switchTimerRef.current);
+              switchTimerRef.current = window.setTimeout(() => {
+                setPhase('trivia');
+              }, 650);
             }}
           >
             <CassetteIcon size={20} />
             {isLocked ? 'SIGNAL CLEAR — INSERT CARTRIDGE ►' : 'TUNE UNTIL VOICE IS CRYSTAL CLEAR...'}
           </button>
         </div>
+      ) : phase === 'switching' ? (
+        <div className="vhs-channel-switch" role="status" aria-live="polite">
+          <div style={{ color: 'var(--past-color)' }}>
+            <CassetteIcon size={36} />
+          </div>
+          <div className="font-pixel" style={{ fontSize: '0.68rem', color: 'var(--success)' }}>
+            98.4 MHz SIGNAL LOCKED ✓
+          </div>
+          <div className="font-display-slant" style={{ fontSize: '1.45rem', color: '#ffffff' }}>
+            LOADING NOSTALGIA QUESTIONS...
+          </div>
+          <div className="vhs-switch-progress-track">
+            <div className="vhs-switch-progress-fill" />
+          </div>
+        </div>
       ) : (
-        <div>
+        <div className="vhs-trivia-enter">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
             <span className="font-pixel" style={{ fontSize: '0.64rem', color: 'var(--past-color)' }}>
               NOSTALGIA SEAL {qIndex + 1} OF {RETRO_QUESTIONS.length}
@@ -469,32 +497,34 @@ export const PastVHSGame: React.FC<PastVHSGameProps> = ({
             </span>
           </div>
 
-          <div className="station-riddle-box past" style={{ marginBottom: 16 }}>
-            {RETRO_QUESTIONS[qIndex].prompt}
-          </div>
+          <div key={qIndex} className="vhs-question-fade">
+            <div className="station-riddle-box past" style={{ marginBottom: 16 }}>
+              {RETRO_QUESTIONS[qIndex].prompt}
+            </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            {RETRO_QUESTIONS[qIndex].options.map((opt, idx) => {
-              const isSelected = selectedIdx === idx;
-              const isCorrect = idx === RETRO_QUESTIONS[qIndex].correctIdx;
-              let stateClass = '';
-              if (isSelected) stateClass = isCorrect ? 'correct' : 'wrong';
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              {RETRO_QUESTIONS[qIndex].options.map((opt, idx) => {
+                const isSelected = selectedIdx === idx;
+                const isCorrect = idx === RETRO_QUESTIONS[qIndex].correctIdx;
+                let stateClass = '';
+                if (isSelected) stateClass = isCorrect ? 'correct' : 'wrong';
 
-              return (
-                <button
-                  key={opt}
-                  type="button"
-                  className={`quiz-option-btn ${stateClass}`}
-                  onClick={() => handleAnswer(idx)}
-                  disabled={selectedIdx !== null}
-                >
-                  <span className="font-pixel" style={{ fontSize: '0.66rem', color: 'var(--past-color)' }}>
-                    {String.fromCharCode(65 + idx)}
-                  </span>
-                  <span>{opt}</span>
-                </button>
-              );
-            })}
+                return (
+                  <button
+                    key={opt}
+                    type="button"
+                    className={`quiz-option-btn ${stateClass}`}
+                    onClick={() => handleAnswer(idx)}
+                    disabled={selectedIdx !== null}
+                  >
+                    <span className="font-pixel" style={{ fontSize: '0.66rem', color: 'var(--past-color)' }}>
+                      {String.fromCharCode(65 + idx)}
+                    </span>
+                    <span>{opt}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           {wrongMsg && (
