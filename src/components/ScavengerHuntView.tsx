@@ -595,7 +595,20 @@ export const ScavengerHuntView: React.FC<ScavengerHuntViewProps> = ({
                     {/* Per-Mission Time-Decay Info Bar */}
                     {!solved && (
                       <div className="mission-decay-bar">
-                        {isStarted ? (
+                        {station.decayPenalty <= 0 ? (
+                          <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 }}>
+                            <span>
+                              Reward:{' '}
+                              <strong style={{ color: 'var(--past-color)' }}>{station.points} PTS</strong>{' '}
+                              · No timer decay
+                            </span>
+                            {(station.wrongAnswerPenalty ?? 0) > 0 && (
+                              <span style={{ color: '#fca5a5' }}>
+                                Mistakes: -{station.wrongAnswerPenalty} PTS
+                              </span>
+                            )}
+                          </div>
+                        ) : isStarted ? (
                           <>
                             <div className="decay-live-row">
                               <span className="font-mono" style={{ color: 'var(--past-color)', fontWeight: 700 }}>
@@ -637,7 +650,9 @@ export const ScavengerHuntView: React.FC<ScavengerHuntViewProps> = ({
                     {!isStarted ? (
                       <div className="mission-briefing-lock">
                         <p style={{ fontSize: '0.86rem', color: 'var(--text-secondary)', marginBottom: 12 }}>
-                          Timer only begins when you start this puzzle. Ready to reveal the clue?
+                          {station.decayPenalty <= 0
+                            ? 'No timer penalty on this challenge — focus carefully! Ready to reveal?'
+                            : 'Timer only begins when you start this puzzle. Ready to reveal the clue?'}
                         </p>
                         <button
                           type="button"

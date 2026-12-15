@@ -105,6 +105,15 @@ export function calculateStationReward(
   penaltiesApplied: number;
   msUntilNextDrop: number | null;
 } {
+  if (station.decayPenalty <= 0 || station.minPoints >= station.points) {
+    return {
+      currentPoints: station.points,
+      elapsedMs: startedAtMs ? Math.max(0, nowMs - startedAtMs) : 0,
+      penaltiesApplied: 0,
+      msUntilNextDrop: null,
+    };
+  }
+
   if (!startedAtMs) {
     return {
       currentPoints: station.points,
@@ -364,25 +373,25 @@ export const DEFAULT_STATIONS: StationConfig[] = [
     era: 'future',
     order: 10,
     title: 'Chronos Portal Override',
-    subtitle: 'Interactive Orbital & Quantum Mini-Game',
+    subtitle: '5-Ring Orbital & 9-Stage Reactor Mini-Game',
     kind: 'minigame',
     difficulty: 'hard',
     miniGameId: 'future_quantum',
     zoneLabel: 'Future Zone · Chronos Terminal',
     riddle:
-      'Stabilize the TimeVerse core! Align the 3 drifting orbital rings to 0° North, then mirror the 4-pulse Quantum Node transmission before the temporal window decays.',
+      'Stabilize the TimeVerse core! Align all 5 randomized orbital rings to 0° North, then survive all 9 progressive stages of the 9-light Reactor sequence. Every attempt is freshly randomized — no timer, but mistakes cost points!',
     passcode: 'CHRONOS',
     hints: [
-      'Tap each orbital ring button until all three notches snap to 12 o’clock (0°) and glow emerald green.',
-      'Watch the glowing cyan nodes flash in Phase 2, then tap them back in exact order.',
+      'Tap each of the 5 orbital ring buttons until every notch snaps to 12 o’clock (0°) and glows emerald green.',
+      'In Phase 2, watch each light flash one at a time and repeat the growing sequence across all 9 stages. Closing the modal re-randomizes the sequence!',
     ],
     points: 380,
-    minPoints: 100,
-    decayIntervalMinutes: 2,
-    decayPenalty: 55,
+    minPoints: 380,
+    decayIntervalMinutes: 0,
+    decayPenalty: 0,
     wrongAnswerPenalty: 10,
     successFact:
-      'Portal core stabilized! Ready for raw machine-code decryption?',
+      'Portal core stabilized across all 9 reactor stages! Ready for raw machine-code decryption?',
   },
   {
     id: 'future-3',
