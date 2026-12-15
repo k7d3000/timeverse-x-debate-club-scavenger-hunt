@@ -3195,6 +3195,58 @@ a {
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), 0 0 42px rgba(255, 126, 182, 0.16);
 }
 
+/* Isolated Dedicated Organizer Console Shell (/admin) */
+.admin-console-shell {
+  min-height: 100vh;
+  background:
+    radial-gradient(ellipse 65% 45% at 15% 0%, rgba(92, 225, 230, 0.1), transparent 62%),
+    radial-gradient(ellipse 55% 45% at 88% 5%, rgba(255, 126, 182, 0.08), transparent 62%),
+    linear-gradient(180deg, #090b1a 0%, #070814 100%);
+}
+
+.admin-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  background: rgba(8, 10, 24, 0.92);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid rgba(92, 225, 230, 0.24);
+}
+
+.admin-topbar-inner {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 12px 20px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.admin-topbar-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  user-select: none;
+}
+
+.admin-topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.admin-console-main {
+  position: relative;
+  z-index: 2;
+  max-width: 1240px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 24px 20px 56px;
+}
+
 /* Admin Panel Dual-Screen Projector Remote Bar */
 .admin-projector-remote {
   padding: 16px 18px;

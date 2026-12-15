@@ -35,6 +35,8 @@ interface AdminPanelViewProps {
   onExitAdmin: () => void;
 }
 
+const ADMIN_SESSION_KEY = 'timeverse_admin_unlocked_v1';
+
 export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
   teams,
   stations,
@@ -54,7 +56,13 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
   onOpenFullscreenProjector,
   onExitAdmin,
 }) => {
-  const [unlocked, setUnlocked] = useState(false);
+  const [unlocked, setUnlocked] = useState<boolean>(() => {
+    try {
+      return sessionStorage.getItem(ADMIN_SESSION_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
   const [pinInput, setPinInput] = useState('');
   const [pinError, setPinError] = useState('');
   const [activeTab, setActiveTab] = useState<'teams' | 'projector' | 'stations' | 'setup'>('teams');
@@ -141,11 +149,25 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
     if (pinInput.trim() === EVENT_INFO.adminPin) {
       triggerAnswerFeedback('correct');
       setUnlocked(true);
+      try {
+        sessionStorage.setItem(ADMIN_SESSION_KEY, '1');
+      } catch {
+        // ignore
+      }
       setPinError('');
       setPinInput('');
     } else {
       triggerAnswerFeedback('wrong');
       setPinError('Incorrect organizer PIN.');
+    }
+  };
+
+  const handleLock = () => {
+    setUnlocked(false);
+    try {
+      sessionStorage.removeItem(ADMIN_SESSION_KEY);
+    } catch {
+      // ignore
     }
   };
 
@@ -442,10 +464,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
             <button type="button" className="tv-btn tv-btn-ghost tv-btn-sm" onClick={handleExportCsv}>
               Export CSV ↓
             </button>
-            <button type="button" className="tv-btn tv-btn-ghost tv-btn-sm" onClick={onExitAdmin}>
-              ← Site
-            </button>
-            <button type="button" className="tv-btn tv-btn-ghost tv-btn-sm" onClick={() => setUnlocked(false)}>
+            <button type="button" className="tv-btn tv-btn-ghost tv-btn-sm" onClick={handleLock}>
               Lock
             </button>
           </div>

@@ -488,6 +488,97 @@ export function App() {
     );
   }
 
+  // Dedicated Isolated Organizer Admin Console (/admin) — no public Hunt/Eras/Leaderboard nav!
+  if (view === 'admin') {
+    return (
+      <div className="tv-app-shell admin-console-shell">
+        <div className="tv-light-beams" aria-hidden="true" />
+        {screenFlash && (
+          <div
+            key={screenFlash.key}
+            className={`tv-answer-screen-flash ${screenFlash.kind}`}
+            aria-hidden="true"
+          />
+        )}
+
+        <header className="admin-topbar">
+          <div className="admin-topbar-inner">
+            <div className="admin-topbar-brand">
+              <DebateClubIcon size={34} />
+              <div>
+                <div
+                  className="font-pixel"
+                  style={{ fontSize: '0.58rem', color: 'var(--future-color)', letterSpacing: '0.12em' }}
+                >
+                  GUTECH DEBATE CLUB · BACKSTAGE
+                </div>
+                <div
+                  className="font-display-slant"
+                  style={{ fontSize: '1.25rem', color: '#ffffff', lineHeight: 1.1 }}
+                >
+                  TIMEVERSE ORGANIZER CONSOLE
+                </div>
+              </div>
+            </div>
+
+            <div className="admin-topbar-actions">
+              <span className="sync-pill" style={{ fontSize: '0.68rem', padding: '5px 10px' }}>
+                <span className="sync-dot" />
+                ADMIN MODE
+              </span>
+              <button
+                type="button"
+                id="admin-sfx-toggle-btn"
+                className="tv-crt-replay-btn"
+                onClick={() => {
+                  const next = !sfxMuted;
+                  setSfxMuted(next);
+                  setSfxMutedState(next);
+                }}
+                title={sfxMuted ? 'Unmute Sound Effects' : 'Mute Sound Effects'}
+                aria-label={sfxMuted ? 'Unmute Sound Effects' : 'Mute Sound Effects'}
+              >
+                <span>{sfxMuted ? '🔇' : '🔊'}</span>
+              </button>
+              <a
+                href="/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="tv-btn tv-btn-ghost tv-btn-sm"
+                style={{ fontSize: '0.76rem' }}
+                title="Open participant site in a new tab without leaving Admin"
+              >
+                Public Site ↗
+              </a>
+            </div>
+          </div>
+        </header>
+
+        <main className="admin-console-main">
+          <AdminPanelView
+            teams={teams}
+            stations={stations}
+            registrationOpen={registrationOpen}
+            deviceLock={deviceLock}
+            projectorState={projectorState}
+            onUpdateProjectorState={handleUpdateProjectorState}
+            onOpenSecondScreen={handleOpenSecondScreen}
+            onToggleRegistration={handleToggleRegistration}
+            onResetDeviceLock={handleResetDeviceLock}
+            onTogglePrizeClaimed={handleTogglePrizeClaimed}
+            onDeleteTeam={handleDeleteTeam}
+            onDeleteAllTeams={handleDeleteAllTeams}
+            onSaveStation={handleSaveStation}
+            onResetStations={handleResetStations}
+            onRefreshTeams={loadData}
+            onOpenFullscreenProjector={() => setProjectorFullscreen(true)}
+            onExitAdmin={handleExitAdmin}
+          />
+        </main>
+      </div>
+    );
+  }
+
   return (
     <div className="tv-app-shell">
       <div className="tv-light-beams" aria-hidden="true" />
@@ -511,8 +602,7 @@ export function App() {
             id="brand-home-btn"
             className="tv-brand-cluster"
             onClick={() => {
-              if (view === 'admin') handleExitAdmin();
-              else setView('hunt');
+              setView('hunt');
               setShowLandingHero(true);
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
@@ -673,28 +763,6 @@ export function App() {
             activeTeamId={activeTeamId}
             stations={stations}
             onRefresh={loadData}
-          />
-        )}
-
-        {view === 'admin' && (
-          <AdminPanelView
-            teams={teams}
-            stations={stations}
-            registrationOpen={registrationOpen}
-            deviceLock={deviceLock}
-            projectorState={projectorState}
-            onUpdateProjectorState={handleUpdateProjectorState}
-            onOpenSecondScreen={handleOpenSecondScreen}
-            onToggleRegistration={handleToggleRegistration}
-            onResetDeviceLock={handleResetDeviceLock}
-            onTogglePrizeClaimed={handleTogglePrizeClaimed}
-            onDeleteTeam={handleDeleteTeam}
-            onDeleteAllTeams={handleDeleteAllTeams}
-            onSaveStation={handleSaveStation}
-            onResetStations={handleResetStations}
-            onRefreshTeams={loadData}
-            onOpenFullscreenProjector={() => setProjectorFullscreen(true)}
-            onExitAdmin={handleExitAdmin}
           />
         )}
       </main>
