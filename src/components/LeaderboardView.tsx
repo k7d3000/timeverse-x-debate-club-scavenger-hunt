@@ -11,6 +11,7 @@ interface LeaderboardViewProps {
   activeTeamId: string | null;
   stations: StationConfig[];
   projectorMode?: boolean;
+  showSignupQr?: boolean;
   onToggleProjector?: () => void;
   onRefresh: () => void;
 }
@@ -20,6 +21,7 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
   activeTeamId,
   stations,
   projectorMode = false,
+  showSignupQr = false,
   onToggleProjector,
   onRefresh,
 }) => {
@@ -163,8 +165,8 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
         </div>
       </div>
 
-      {/* Main Split: Left = Podium & Live Rankings | Right = Scannable Sign-Up QR Code */}
-      <div className="lb-split-layout">
+      {/* Main Layout: Full-width for participants; split with Sign-Up QR Code on Projector / Admin */}
+      <div className={showSignupQr ? 'lb-split-layout' : 'lb-single-layout'}>
         <div className="tv-panel tv-panel-padded" style={{ minWidth: 0 }}>
           {/* Top-3 Podium */}
           {topThree.length > 0 && (
@@ -353,7 +355,9 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
                   <tr>
                     <td colSpan={6} style={{ textAlign: 'center', padding: 34, color: 'var(--text-muted)' }}>
                       {teams.length === 0
-                        ? 'Scan the QR code to be the first squad on the live leaderboard!'
+                        ? showSignupQr
+                          ? 'Scan the QR code to be the first squad on the live leaderboard!'
+                          : 'No squads on the leaderboard yet — register your squad to claim Rank #1!'
                         : 'No squads match your filter.'}
                     </td>
                   </tr>
@@ -363,8 +367,8 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
           </div>
         </div>
 
-        {/* Right Side: Scannable Sign-Up QR Code Card */}
-        <SignupQrCard compact={!projectorMode} />
+        {/* Right Side: Scannable Sign-Up QR Code Card (Projector & Admin only) */}
+        {showSignupQr && <SignupQrCard compact={!projectorMode} />}
       </div>
     </div>
   );

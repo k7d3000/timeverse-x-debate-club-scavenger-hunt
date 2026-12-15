@@ -473,6 +473,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
               teams={teams}
               activeTeamId={null}
               stations={stations}
+              showSignupQr
               onRefresh={onRefreshTeams}
               onToggleProjector={onOpenFullscreenProjector}
             />

@@ -120,6 +120,7 @@ export const ProjectorDisplayView: React.FC<ProjectorDisplayViewProps> = ({
             activeTeamId={null}
             stations={stations}
             projectorMode
+            showSignupQr
             onRefresh={onRefresh}
           />
         )}

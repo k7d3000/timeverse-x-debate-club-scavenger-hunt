@@ -2898,6 +2898,10 @@ a {
   align-items: start;
 }
 
+.lb-single-layout {
+  display: block;
+}
+
 .lb-progress-track {
   height: 6px;
   width: 100%;

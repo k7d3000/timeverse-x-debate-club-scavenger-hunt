@@ -672,7 +672,6 @@ export function App() {
             teams={teams}
             activeTeamId={activeTeamId}
             stations={stations}
-            onToggleProjector={() => setProjectorFullscreen(true)}
             onRefresh={loadData}
           />
         )}
