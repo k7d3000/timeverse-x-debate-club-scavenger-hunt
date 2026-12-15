@@ -90,3 +90,11 @@ export interface DeviceLockRecord {
   teamName: string;
   lockedAt: number;
 }
+
+export type ProjectorScene = 'leaderboard' | 'qr_poster' | 'eras';
+
+export interface ProjectorScreenState {
+  scene: ProjectorScene;
+  bannerText: string;
+  updatedAt: number;
+}

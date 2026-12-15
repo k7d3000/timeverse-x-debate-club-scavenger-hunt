@@ -2,6 +2,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { DEFAULT_STATIONS, EVENT_INFO } from '../data/huntConfig';
 import type {
   DeviceLockRecord,
+  ProjectorScreenState,
   SquadEmblemId,
   StationConfig,
   StationOverride,
@@ -22,9 +23,17 @@ const TEAMS_STORAGE_KEY = 'timeverse_hunt_teams_v2';
 const ACTIVE_TEAM_STORAGE_KEY = 'timeverse_active_team_id_v2';
 const OVERRIDES_STORAGE_KEY = 'timeverse_station_overrides_v1';
 const REG_OPEN_STORAGE_KEY = 'timeverse_registration_open_v1';
+const PROJECTOR_STATE_STORAGE_KEY = 'timeverse_projector_state_v1';
 const DEVICE_LOCK_KEY = 'timeverse_device_lock_v1';
 const DEVICE_LOCK_COOKIE = 'tv_device_lock_v1';
 const SETTINGS_ROW_ID = '__event_settings__';
+const PROJECTOR_ROW_ID = '__projector_screen__';
+
+export const DEFAULT_PROJECTOR_STATE: ProjectorScreenState = {
+  scene: 'leaderboard',
+  bannerText: '',
+  updatedAt: 0,
+};
 
 // Clean up any legacy v1 demo-seeded localStorage data automatically
 try {
@@ -398,13 +407,80 @@ export async function saveRegistrationOpen(open: boolean): Promise<void> {
   writeLocalRegistrationOpen(open);
 }
 
+function readLocalProjectorState(): ProjectorScreenState {
+  try {
+    const raw = localStorage.getItem(PROJECTOR_STATE_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<ProjectorScreenState>;
+      const scene =
+        parsed.scene === 'qr_poster' || parsed.scene === 'eras' || parsed.scene === 'leaderboard'
+          ? parsed.scene
+          : 'leaderboard';
+      return {
+        scene,
+        bannerText: typeof parsed.bannerText === 'string' ? parsed.bannerText : '',
+        updatedAt: typeof parsed.updatedAt === 'number' ? parsed.updatedAt : 0,
+      };
+    }
+  } catch {
+    // ignore
+  }
+  return { ...DEFAULT_PROJECTOR_STATE };
+}
+
+function writeLocalProjectorState(state: ProjectorScreenState) {
+  try {
+    localStorage.setItem(PROJECTOR_STATE_STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    // ignore
+  }
+  syncChannel?.postMessage({ type: 'projector_updated', at: Date.now() });
+}
+
+export async function fetchProjectorState(): Promise<ProjectorScreenState> {
+  if (supabase) {
+    const { data, error } = await supabase
+      .from('station_overrides')
+      .select('payload')
+      .eq('id', PROJECTOR_ROW_ID)
+      .maybeSingle();
+    if (!error && data && data.payload) {
+      const p = data.payload as Partial<ProjectorScreenState>;
+      const scene =
+        p.scene === 'qr_poster' || p.scene === 'eras' || p.scene === 'leaderboard'
+          ? p.scene
+          : 'leaderboard';
+      return {
+        scene,
+        bannerText: typeof p.bannerText === 'string' ? p.bannerText : '',
+        updatedAt: typeof p.updatedAt === 'number' ? p.updatedAt : 0,
+      };
+    }
+  }
+  return readLocalProjectorState();
+}
+
+export async function saveProjectorState(state: ProjectorScreenState): Promise<void> {
+  const normalized: ProjectorScreenState = {
+    scene: state.scene,
+    bannerText: state.bannerText.trim().slice(0, 140),
+    updatedAt: Date.now(),
+  };
+  if (supabase) {
+    await supabase
+      .from('station_overrides')
+      .upsert({ id: PROJECTOR_ROW_ID, payload: normalized });
+  }
+  writeLocalProjectorState(normalized);
+}
+
 export async function fetchStationOverrides(): Promise<Record<string, StationOverride>> {
   if (supabase) {
     const { data, error } = await supabase.from('station_overrides').select('*');
     if (!error && data) {
       const map: Record<string, StationOverride> = {};
       for (const row of data as Array<{ id: string; payload: StationOverride }>) {
-        if (row.id === SETTINGS_ROW_ID) continue;
+        if (row.id === SETTINGS_ROW_ID || row.id === PROJECTOR_ROW_ID) continue;
         map[row.id] = { ...row.payload, id: row.id };
       }
       return map;
@@ -426,7 +502,11 @@ export async function saveStationOverride(override: StationOverride): Promise<vo
 
 export async function resetAllStationOverrides(): Promise<void> {
   if (supabase) {
-    await supabase.from('station_overrides').delete().neq('id', SETTINGS_ROW_ID);
+    await supabase
+      .from('station_overrides')
+      .delete()
+      .neq('id', SETTINGS_ROW_ID)
+      .neq('id', PROJECTOR_ROW_ID);
     return;
   }
   writeLocalOverrides({});
@@ -460,7 +540,8 @@ export function subscribeToLiveUpdates(onChange: () => void): () => void {
     if (
       e.key === TEAMS_STORAGE_KEY ||
       e.key === OVERRIDES_STORAGE_KEY ||
-      e.key === REG_OPEN_STORAGE_KEY
+      e.key === REG_OPEN_STORAGE_KEY ||
+      e.key === PROJECTOR_STATE_STORAGE_KEY
     ) {
       onChange();
     }

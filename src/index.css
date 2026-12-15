@@ -2811,10 +2811,23 @@ a {
   position: relative;
   z-index: 2;
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 18px;
+}
+
+.lb-title-cluster {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.lb-stage-logo-slot {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
 }
 
 .lb-live-strip {
@@ -2823,12 +2836,59 @@ a {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: space-between;
   gap: 12px;
   margin-top: 16px;
   padding-top: 12px;
   border-top: 1px solid rgba(255, 255, 255, 0.1);
   font-size: 0.84rem;
   color: var(--text-secondary);
+}
+
+.lb-live-stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.lb-live-dot-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-pixel);
+  font-size: 0.56rem;
+  letter-spacing: 0.08em;
+  color: #86efac;
+}
+
+.lb-side-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.lb-side-util-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(11, 10, 28, 0.42);
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  font-family: var(--font-mono);
+  opacity: 0.65;
+  transition: opacity 0.18s ease, color 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+}
+
+.lb-side-util-btn:hover {
+  opacity: 1;
+  color: #ffffff;
+  border-color: rgba(92, 225, 230, 0.45);
+  background: rgba(20, 17, 46, 0.85);
 }
 
 .lb-split-layout {
@@ -2894,14 +2954,15 @@ a {
   height: 176px;
 }
 
-/* Fullscreen Projector Mode */
+/* Fullscreen / 2nd-Screen Projector Mode */
 .projector-fullscreen-shell {
-  padding: 24px 28px 36px;
+  padding: 22px 28px 36px;
+  min-height: 100vh;
 }
 
 .projector-main {
   width: 100%;
-  max-width: 1460px;
+  max-width: 1480px;
   margin: 0 auto;
 }
 
@@ -2913,6 +2974,143 @@ a {
 .lb-projector-active .qr-code-img {
   width: 240px;
   height: 240px;
+}
+
+.projector-corner-dock {
+  position: fixed;
+  right: 14px;
+  bottom: 14px;
+  z-index: 90;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 7px;
+  border-radius: 999px;
+  background: rgba(9, 8, 22, 0.65);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  opacity: 0.24;
+  transition: opacity 0.2s ease;
+}
+
+.projector-corner-dock:hover {
+  opacity: 1;
+}
+
+.projector-announcement-bar {
+  max-width: 1480px;
+  margin: 0 auto 18px;
+  padding: 12px 22px;
+  border-radius: 14px;
+  background: linear-gradient(90deg, rgba(245, 197, 99, 0.16), rgba(255, 126, 182, 0.2), rgba(92, 225, 230, 0.18));
+  border: 1.5px solid rgba(255, 126, 182, 0.5);
+  box-shadow: 0 0 32px rgba(255, 126, 182, 0.22);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  text-align: center;
+  color: #ffffff;
+}
+
+.projector-announcement-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--present-color);
+  box-shadow: 0 0 12px var(--present-color);
+  flex-shrink: 0;
+  animation: ledPulse 1.4s infinite ease-in-out;
+}
+
+/* Giant Scan-to-Join QR Stage Poster Scene */
+.projector-qr-poster {
+  position: relative;
+  min-height: calc(100vh - 96px);
+  padding: 40px 44px;
+  border-radius: 26px;
+  background:
+    radial-gradient(ellipse 65% 75% at 15% 15%, rgba(245, 197, 99, 0.16), transparent 62%),
+    radial-gradient(ellipse 65% 75% at 50% 0%, rgba(255, 126, 182, 0.18), transparent 65%),
+    radial-gradient(ellipse 65% 75% at 88% 80%, rgba(92, 225, 230, 0.18), transparent 62%),
+    linear-gradient(155deg, #161333 0%, #0a091b 100%);
+  border: 1.5px solid rgba(92, 225, 230, 0.32);
+  box-shadow: var(--shadow-card), 0 0 65px rgba(92, 225, 230, 0.14);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+}
+
+.projector-qr-poster-grid {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 40px;
+  align-items: center;
+}
+
+.projector-giant-qr-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 28px 26px;
+  border-radius: 22px;
+  background: rgba(11, 10, 28, 0.72);
+  border: 1.5px solid rgba(92, 225, 230, 0.45);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), 0 0 42px rgba(255, 126, 182, 0.16);
+}
+
+/* Admin Panel Dual-Screen Projector Remote Bar */
+.admin-projector-remote {
+  padding: 16px 18px;
+  border-radius: var(--radius-md);
+  background:
+    radial-gradient(ellipse 60% 100% at 0% 50%, rgba(92, 225, 230, 0.12), transparent 65%),
+    radial-gradient(ellipse 60% 100% at 100% 50%, rgba(255, 126, 182, 0.1), transparent 65%),
+    rgba(16, 14, 38, 0.9);
+  border: 1px solid rgba(92, 225, 230, 0.32);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.admin-projector-remote-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.admin-projector-scenes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.admin-projector-banner-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+@media (max-width: 720px) {
+  .lb-stage-header-row {
+    flex-wrap: wrap;
+  }
+
+  .lb-stage-logo-slot {
+    display: none;
+  }
+
+  .projector-qr-poster-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* How to Play Modal */

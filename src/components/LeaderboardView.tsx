@@ -95,56 +95,71 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
         <span className="hero-ambient-star star-d" aria-hidden="true">✦</span>
 
         <div className="lb-stage-header-row">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
-            <DebateClubIcon size={projectorMode ? 52 : 42} />
+          <div className="lb-title-cluster">
+            <DebateClubIcon size={projectorMode ? 54 : 44} />
             <div>
               <div className="font-pixel" style={{ fontSize: '0.64rem', color: 'var(--future-color)' }}>
                 LIVE ARENA STANDINGS · {EVENT_INFO.venue.toUpperCase()}
               </div>
               <h2
                 className="font-display-slant"
-                style={{ fontSize: projectorMode ? 'clamp(2.2rem, 4.5vw, 3.6rem)' : 'clamp(1.85rem, 4vw, 2.8rem)', marginTop: 2 }}
+                style={{ fontSize: projectorMode ? 'clamp(2.2rem, 4.3vw, 3.5rem)' : 'clamp(1.75rem, 3.6vw, 2.65rem)', marginTop: 2 }}
               >
                 TIMEVERSE <span style={{ color: 'var(--present-color)' }}>LEADERBOARD</span>
               </h2>
             </div>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', position: 'relative', zIndex: 3 }}>
-            <TimeVerseLogo width={projectorMode ? 148 : 112} compact animated />
-            <span className="sync-pill">
-              <span className="sync-dot" />
-              {isSupabaseConfigured ? 'LIVE CLOUD SYNC' : 'LIVE SYNC'}
-            </span>
-            {onToggleProjector && (
-              <button
-                type="button"
-                id="leaderboard-projector-btn"
-                className={`tv-btn tv-btn-sm ${projectorMode ? 'tv-btn-present' : 'tv-btn-future'}`}
-                onClick={onToggleProjector}
-              >
-                {projectorMode ? '✕ Exit Projector' : '📺 Projector Mode'}
-              </button>
-            )}
-            <button type="button" className="tv-btn tv-btn-ghost tv-btn-sm" onClick={onRefresh}>
-              Refresh ↻
-            </button>
+          <div className="lb-stage-logo-slot">
+            <TimeVerseLogo width={projectorMode ? 156 : 118} compact animated />
           </div>
         </div>
 
-        {/* Live Telemetry Pill Strip */}
+        {/* Live Telemetry Strip + Subtle Side-Character Utility Controls */}
         <div className="lb-live-strip">
-          <span>
-            <strong style={{ color: '#ffffff' }}>{teams.length}</strong> Active Squads
-          </span>
-          <span>·</span>
-          <span>
-            <strong style={{ color: 'var(--past-color)' }}>{finisherCount}</strong> Finishers
-          </span>
-          <span>·</span>
-          <span>
-            <strong style={{ color: 'var(--future-color)' }}>{totalStations}</strong> Missions Across 3 Eras
-          </span>
+          <div className="lb-live-stats">
+            <span className="lb-live-dot-inline">
+              <span className="sync-dot" />
+              {isSupabaseConfigured ? 'LIVE CLOUD' : 'LIVE'}
+            </span>
+            <span>·</span>
+            <span>
+              <strong style={{ color: '#ffffff' }}>{teams.length}</strong> Active Squads
+            </span>
+            <span>·</span>
+            <span>
+              <strong style={{ color: 'var(--past-color)' }}>{finisherCount}</strong> Finishers
+            </span>
+            <span>·</span>
+            <span>
+              <strong style={{ color: 'var(--future-color)' }}>{totalStations}</strong> Missions Across 3 Eras
+            </span>
+          </div>
+
+          {!projectorMode && (
+            <div className="lb-side-actions">
+              <button
+                type="button"
+                id="leaderboard-refresh-btn"
+                className="lb-side-util-btn"
+                onClick={onRefresh}
+                title="Refresh standings"
+              >
+                ↻ Refresh
+              </button>
+              {onToggleProjector && (
+                <button
+                  type="button"
+                  id="leaderboard-projector-btn"
+                  className="lb-side-util-btn"
+                  onClick={onToggleProjector}
+                  title="Open fullscreen projector view"
+                >
+                  📺 Projector
+                </button>
+              )}
+            </div>
+          )}
         </div>
       </div>
 

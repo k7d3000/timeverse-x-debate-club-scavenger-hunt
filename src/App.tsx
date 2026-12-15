@@ -2,8 +2,10 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { calculateStationReward, EVENT_INFO } from './data/huntConfig';
 import {
   clearDeviceLock,
+  DEFAULT_PROJECTOR_STATE,
   deleteAllTeams,
   deleteTeam,
+  fetchProjectorState,
   fetchRegistrationOpen,
   fetchStationOverrides,
   fetchTeams,
@@ -14,6 +16,7 @@ import {
   isAdminSquadName,
   mergeStations,
   resetAllStationOverrides,
+  saveProjectorState,
   saveRegistrationOpen,
   saveStationOverride,
   setDeviceLock,
@@ -25,6 +28,7 @@ import {
 import type {
   DeviceLockRecord,
   EraId,
+  ProjectorScreenState,
   SquadEmblemId,
   StationConfig,
   StationOverride,
@@ -44,6 +48,7 @@ import { EventShowcaseView } from './components/EventShowcaseView';
 import { LeaderboardView } from './components/LeaderboardView';
 import { AdminPanelView } from './components/AdminPanelView';
 import { HowToPlayModal } from './components/HowToPlayModal';
+import { ProjectorDisplayView } from './components/ProjectorDisplayView';
 import {
   CompassRadarIcon,
   DebateClubIcon,
@@ -71,10 +76,26 @@ function isAdminRouteLocation(): boolean {
   }
 }
 
+/** Detect if this window is the dedicated 2nd-screen Projector Display (/projector, ?projector=1, or #projector) */
+function isProjectorRouteLocation(): boolean {
+  try {
+    const path = window.location.pathname.replace(/\/+$/, '').toLowerCase();
+    const params = new URLSearchParams(window.location.search);
+    const hash = window.location.hash.toLowerCase();
+    return path.endsWith('/projector') || params.has('projector') || hash === '#projector';
+  } catch {
+    return false;
+  }
+}
+
 export function App() {
+  const [isStandaloneProjector, setIsStandaloneProjector] = useState<boolean>(() =>
+    isProjectorRouteLocation()
+  );
+
   const [showIntro, setShowIntro] = useState<boolean>(() => {
     try {
-      if (isAdminRouteLocation()) return false;
+      if (isAdminRouteLocation() || isProjectorRouteLocation()) return false;
       const params = new URLSearchParams(window.location.search);
       if (params.get('code')) return false;
       return sessionStorage.getItem(CRT_SEEN_KEY) !== '1';
@@ -86,6 +107,7 @@ export function App() {
   const [view, setView] = useState<AppView>(() => (isAdminRouteLocation() ? 'admin' : 'hunt'));
   const [showHowToPlay, setShowHowToPlay] = useState(false);
   const [projectorFullscreen, setProjectorFullscreen] = useState(false);
+  const [projectorState, setProjectorState] = useState<ProjectorScreenState>(DEFAULT_PROJECTOR_STATE);
   const [activeEra, setActiveEra] = useState<EraId>('past');
   const [warpingEra, setWarpingEra] = useState<EraId | null>(null);
   const [screenFlash, setScreenFlash] = useState<{ kind: 'correct' | 'wrong'; key: number } | null>(null);
@@ -105,9 +127,15 @@ export function App() {
     return params.get('code');
   });
 
-  // Listen to browser navigation (/admin, #admin)
+  // Listen to browser navigation (/admin, /projector)
   useEffect(() => {
     const syncRoute = () => {
+      if (isProjectorRouteLocation()) {
+        setIsStandaloneProjector(true);
+        setShowIntro(false);
+        return;
+      }
+      setIsStandaloneProjector(false);
       if (isAdminRouteLocation()) {
         setView('admin');
         setShowIntro(false);
@@ -143,14 +171,16 @@ export function App() {
   );
 
   const loadData = useCallback(async () => {
-    const [loadedTeams, loadedOverrides, loadedRegOpen] = await Promise.all([
+    const [loadedTeams, loadedOverrides, loadedRegOpen, loadedProjector] = await Promise.all([
       fetchTeams(),
       fetchStationOverrides(),
       fetchRegistrationOpen(),
+      fetchProjectorState(),
     ]);
     setTeams(loadedTeams);
     setOverrides(loadedOverrides);
     setRegistrationOpen(loadedRegOpen);
+    setProjectorState(loadedProjector);
 
     const currentLock = getDeviceLock();
     setDeviceLockState(currentLock);
@@ -408,24 +438,53 @@ export function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const handleUpdateProjectorState = async (next: ProjectorScreenState) => {
+    setProjectorState(next);
+    await saveProjectorState(next);
+    await loadData();
+  };
+
+  const handleOpenSecondScreen = async () => {
+    const projectorUrl = `${window.location.origin}/projector`;
+    let features = 'width=1360,height=840,menubar=no,toolbar=no,location=no,status=no';
+
+    try {
+      const winWithScreens = window as unknown as {
+        getScreenDetails?: () => Promise<{
+          screens: Array<{ isPrimary?: boolean; availLeft: number; availTop: number; availWidth: number; availHeight: number }>;
+        }>;
+      };
+      if (typeof winWithScreens.getScreenDetails === 'function') {
+        const details = await winWithScreens.getScreenDetails();
+        const external = details.screens.find((s) => !s.isPrimary);
+        if (external) {
+          features = `left=${external.availLeft},top=${external.availTop},width=${external.availWidth},height=${external.availHeight},menubar=no,toolbar=no,location=no,status=no`;
+        }
+      }
+    } catch {
+      // Fall back to standard movable window if browser declines multi-screen permission
+    }
+
+    const popup = window.open(projectorUrl, 'timeverse_projector_screen', features);
+    if (popup) {
+      popup.focus();
+    }
+  };
+
   const canSwitchSquad = activeTeam ? isAdminSquadName(activeTeam.name) : true;
 
-  // Fullscreen Arena Projector Mode (clean full-bleed leaderboard + sign-up QR)
-  if (projectorFullscreen) {
+  // Dedicated 2nd-Screen Projector Display (/projector) or Fullscreen Preview
+  if (isStandaloneProjector || projectorFullscreen) {
     return (
-      <div className="tv-app-shell projector-fullscreen-shell">
-        <div className="tv-light-beams" aria-hidden="true" />
-        <main className="projector-main">
-          <LeaderboardView
-            teams={teams}
-            activeTeamId={null}
-            stations={stations}
-            projectorMode
-            onToggleProjector={() => setProjectorFullscreen(false)}
-            onRefresh={loadData}
-          />
-        </main>
-      </div>
+      <ProjectorDisplayView
+        teams={teams}
+        stations={stations}
+        registrationOpen={registrationOpen}
+        projectorState={projectorState}
+        isStandaloneWindow={isStandaloneProjector}
+        onExit={() => setProjectorFullscreen(false)}
+        onRefresh={loadData}
+      />
     );
   }
 
@@ -624,6 +683,9 @@ export function App() {
             stations={stations}
             registrationOpen={registrationOpen}
             deviceLock={deviceLock}
+            projectorState={projectorState}
+            onUpdateProjectorState={handleUpdateProjectorState}
+            onOpenSecondScreen={handleOpenSecondScreen}
             onToggleRegistration={handleToggleRegistration}
             onResetDeviceLock={handleResetDeviceLock}
             onTogglePrizeClaimed={handleTogglePrizeClaimed}

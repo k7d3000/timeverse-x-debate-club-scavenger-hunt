@@ -1,10 +1,18 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { EVENT_INFO } from '../data/huntConfig';
 import { triggerAnswerFeedback } from '../lib/soundFx';
 import { isSupabaseConfigured } from '../lib/supabaseStore';
-import type { DeviceLockRecord, StationConfig, StationOverride, TeamRecord } from '../types/hunt';
+import type {
+  DeviceLockRecord,
+  ProjectorScene,
+  ProjectorScreenState,
+  StationConfig,
+  StationOverride,
+  TeamRecord,
+} from '../types/hunt';
 import { formatElapsed } from './ScavengerHuntView';
 import { LeaderboardView } from './LeaderboardView';
+import { PROJECTOR_LINK_CHANNEL } from './ProjectorDisplayView';
 import { QrCodeIcon, ShieldAdminIcon } from './Icons';
 
 interface AdminPanelViewProps {
@@ -12,6 +20,9 @@ interface AdminPanelViewProps {
   stations: StationConfig[];
   registrationOpen: boolean;
   deviceLock: DeviceLockRecord | null;
+  projectorState: ProjectorScreenState;
+  onUpdateProjectorState: (next: ProjectorScreenState) => void;
+  onOpenSecondScreen: () => void;
   onToggleRegistration: () => void;
   onResetDeviceLock: () => void;
   onTogglePrizeClaimed: (team: TeamRecord) => void;
@@ -29,6 +40,9 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
   stations,
   registrationOpen,
   deviceLock,
+  projectorState,
+  onUpdateProjectorState,
+  onOpenSecondScreen,
   onToggleRegistration,
   onResetDeviceLock,
   onTogglePrizeClaimed,
@@ -49,6 +63,78 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
   const [draftStation, setDraftStation] = useState<StationOverride | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [confirmWipe, setConfirmWipe] = useState(false);
+  const [bannerDraft, setBannerDraft] = useState(projectorState.bannerText);
+  const [copiedProjectorUrl, setCopiedProjectorUrl] = useState(false);
+  const [lastProjectorBeat, setLastProjectorBeat] = useState<number>(0);
+  const [nowBeatCheck, setNowBeatCheck] = useState<number>(Date.now());
+
+  useEffect(() => {
+    setBannerDraft(projectorState.bannerText);
+  }, [projectorState.bannerText]);
+
+  // Listen for live heartbeat from any open /projector 2nd-screen window
+  useEffect(() => {
+    if (!unlocked || typeof BroadcastChannel === 'undefined') return;
+    let channel: BroadcastChannel | null = null;
+    try {
+      channel = new BroadcastChannel(PROJECTOR_LINK_CHANNEL);
+      const onMsg = (e: MessageEvent) => {
+        if (e.data?.type === 'projector_alive') {
+          setLastProjectorBeat(Date.now());
+        } else if (e.data?.type === 'projector_closed') {
+          setLastProjectorBeat(0);
+        }
+      };
+      channel.addEventListener('message', onMsg);
+      channel.postMessage({ type: 'admin_ping', at: Date.now() });
+      const tick = window.setInterval(() => {
+        setNowBeatCheck(Date.now());
+        channel?.postMessage({ type: 'admin_ping', at: Date.now() });
+      }, 3000);
+      return () => {
+        window.clearInterval(tick);
+        channel?.removeEventListener('message', onMsg);
+        channel?.close();
+      };
+    } catch {
+      return undefined;
+    }
+  }, [unlocked]);
+
+  const secondScreenConnected = lastProjectorBeat > 0 && nowBeatCheck - lastProjectorBeat < 6500;
+
+  const handleSelectProjectorScene = (scene: ProjectorScene) => {
+    onUpdateProjectorState({
+      ...projectorState,
+      scene,
+      updatedAt: Date.now(),
+    });
+  };
+
+  const handlePushBanner = (e: React.FormEvent) => {
+    e.preventDefault();
+    onUpdateProjectorState({
+      ...projectorState,
+      bannerText: bannerDraft.trim(),
+      updatedAt: Date.now(),
+    });
+  };
+
+  const handleClearBanner = () => {
+    setBannerDraft('');
+    onUpdateProjectorState({
+      ...projectorState,
+      bannerText: '',
+      updatedAt: Date.now(),
+    });
+  };
+
+  const handleCopyProjectorLink = () => {
+    const url = `${window.location.origin}/projector`;
+    navigator.clipboard?.writeText(url);
+    setCopiedProjectorUrl(true);
+    window.setTimeout(() => setCopiedProjectorUrl(false), 2000);
+  };
 
   const handleUnlock = (e: React.FormEvent) => {
     e.preventDefault();
@@ -178,6 +264,115 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
         </div>
       </div>
 
+      {/* Dual-Screen Projector Remote Bar (stays visible while editing teams or clues on your laptop!) */}
+      <div className="admin-projector-remote" id="admin-dual-screen-bar">
+        <div className="admin-projector-remote-top">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+            <span
+              className="font-pixel"
+              style={{
+                fontSize: '0.62rem',
+                color: secondScreenConnected ? '#4ade80' : 'var(--future-color)',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+              }}
+            >
+              <span
+                className="sync-dot"
+                style={{
+                  background: secondScreenConnected ? '#4ade80' : 'var(--future-color)',
+                  boxShadow: secondScreenConnected ? '0 0 8px #4ade80' : '0 0 8px var(--future-color)',
+                }}
+              />
+              {secondScreenConnected ? '2ND SCREEN LIVE' : 'DUAL-SCREEN PROJECTOR'}
+            </span>
+            <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
+              Keep this laptop on Admin while the projector shows the public screen
+            </span>
+          </div>
+
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              id="admin-open-second-screen-btn"
+              className="tv-btn tv-btn-future tv-btn-sm"
+              onClick={onOpenSecondScreen}
+            >
+              📺 {secondScreenConnected ? 'Focus 2nd Screen ↗' : 'Launch Projector Screen (2nd Window) ↗'}
+            </button>
+            <button
+              type="button"
+              id="admin-copy-projector-url-btn"
+              className="tv-btn tv-btn-ghost tv-btn-sm"
+              onClick={handleCopyProjectorLink}
+              title="Open /projector on another laptop or iPad plugged into the projector"
+            >
+              {copiedProjectorUrl ? 'Copied /projector Link ✓' : 'Copy /projector Link'}
+            </button>
+          </div>
+        </div>
+
+        <div className="admin-projector-remote-top">
+          <div className="admin-projector-scenes">
+            <span className="font-mono" style={{ fontSize: '0.74rem', color: 'var(--text-muted)', marginRight: 2 }}>
+              ON PROJECTOR:
+            </span>
+            <button
+              type="button"
+              id="projector-scene-leaderboard"
+              className={`tv-btn tv-btn-sm ${projectorState.scene === 'leaderboard' ? 'tv-btn-present' : 'tv-btn-ghost'}`}
+              onClick={() => handleSelectProjectorScene('leaderboard')}
+            >
+              🏆 Live Leaderboard
+            </button>
+            <button
+              type="button"
+              id="projector-scene-qr"
+              className={`tv-btn tv-btn-sm ${projectorState.scene === 'qr_poster' ? 'tv-btn-past' : 'tv-btn-ghost'}`}
+              onClick={() => handleSelectProjectorScene('qr_poster')}
+            >
+              📱 Big Scan-to-Join QR
+            </button>
+            <button
+              type="button"
+              id="projector-scene-eras"
+              className={`tv-btn tv-btn-sm ${projectorState.scene === 'eras' ? 'tv-btn-future' : 'tv-btn-ghost'}`}
+              onClick={() => handleSelectProjectorScene('eras')}
+            >
+              ✨ Eras Showcase
+            </button>
+          </div>
+
+          <form className="admin-projector-banner-form" onSubmit={handlePushBanner}>
+            <input
+              id="projector-banner-input"
+              type="text"
+              className="tv-input"
+              style={{ width: 250, minHeight: 34, padding: '6px 10px', fontSize: '0.8rem' }}
+              placeholder="Live banner (e.g. 10 MINS LEFT!)"
+              maxLength={140}
+              value={bannerDraft}
+              onChange={(e) => setBannerDraft(e.target.value)}
+            />
+            <button type="submit" id="projector-banner-push-btn" className="tv-btn tv-btn-ghost tv-btn-sm">
+              Push Banner
+            </button>
+            {projectorState.bannerText && (
+              <button
+                type="button"
+                id="projector-banner-clear-btn"
+                className="tv-btn tv-btn-ghost tv-btn-sm"
+                style={{ color: '#fecdd3', borderColor: 'rgba(251,113,133,0.4)' }}
+                onClick={handleClearBanner}
+              >
+                Clear
+              </button>
+            )}
+          </form>
+        </div>
+      </div>
+
       {/* Main Organizer Console Panel */}
       <div className="tv-panel tv-panel-padded">
         <div
@@ -204,7 +399,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
               className={`tv-btn tv-btn-sm ${activeTab === 'projector' ? 'tv-btn-future' : 'tv-btn-ghost'}`}
               onClick={() => setActiveTab('projector')}
             >
-              📺 Projector Leaderboard
+              📺 Projector Preview
             </button>
             <button
               type="button"
@@ -260,16 +455,18 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
         {activeTab === 'projector' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
-              <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)' }}>
-                Display this live animated leaderboard &amp; scannable Sign-Up QR code on your GUtech projector screen!
+              <p style={{ fontSize: '0.86rem', color: 'var(--text-secondary)' }}>
+                Tip: Extend your laptop display (Win+P → Extend / Mac → Extended Display), click{' '}
+                <strong style={{ color: '#ffffff' }}>Launch Projector Screen</strong> above, drag
+                that window onto the projector &amp; click Fullscreen — then keep editing here privately!
               </p>
               <button
                 type="button"
                 id="admin-launch-fullscreen-projector"
-                className="tv-btn tv-btn-primary tv-btn-sm"
+                className="tv-btn tv-btn-ghost tv-btn-sm"
                 onClick={onOpenFullscreenProjector}
               >
-                📺 Open Fullscreen Projector View ↗
+                Preview Fullscreen Here
               </button>
             </div>
             <LeaderboardView
