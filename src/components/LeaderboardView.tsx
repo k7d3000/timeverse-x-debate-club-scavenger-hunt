@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   EVENT_INFO,
   formatCountdownHMS,
@@ -10,6 +10,8 @@ import type { HuntLaunchMode, StationConfig, TeamRecord } from '../types/hunt';
 import { formatElapsed } from './ScavengerHuntView';
 import { DebateClubIcon, SquadEmblemIcon, TimeVerseLogo, TrophySparkIcon } from './Icons';
 import { SignupQrCard } from './SignupQrCard';
+
+const AUTO_REFRESH_SECONDS = 15;
 
 interface LeaderboardViewProps {
   teams: TeamRecord[];
@@ -38,9 +40,24 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
   const [onlyFinished, setOnlyFinished] = useState(false);
   const [nowMs, setNowMs] = useState(Date.now());
   const [challengerPage, setChallengerPage] = useState(0);
+  const [refreshCountdown, setRefreshCountdown] = useState(AUTO_REFRESH_SECONDS);
+  const onRefreshRef = useRef(onRefresh);
 
   useEffect(() => {
-    const t = window.setInterval(() => setNowMs(Date.now()), 1000);
+    onRefreshRef.current = onRefresh;
+  }, [onRefresh]);
+
+  useEffect(() => {
+    const t = window.setInterval(() => {
+      setNowMs(Date.now());
+      setRefreshCountdown((prev) => {
+        if (prev <= 1) {
+          onRefreshRef.current();
+          return AUTO_REFRESH_SECONDS;
+        }
+        return prev - 1;
+      });
+    }, 1000);
     return () => window.clearInterval(t);
   }, []);
 
@@ -224,6 +241,10 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
             <span>
               <strong style={{ color: 'var(--future-color)' }}>{totalStations}</strong> Missions Across 3 Eras
             </span>
+            <span>·</span>
+            <span className="font-mono" style={{ fontSize: '0.75rem', opacity: 0.78 }}>
+              ↻ Auto-refresh in {refreshCountdown}s
+            </span>
           </div>
 
           {!projectorMode && (
@@ -232,8 +253,11 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
                 type="button"
                 id="leaderboard-refresh-btn"
                 className="lb-side-util-btn"
-                onClick={onRefresh}
-                title="Refresh standings"
+                onClick={() => {
+                  onRefresh();
+                  setRefreshCountdown(AUTO_REFRESH_SECONDS);
+                }}
+                title="Refresh standings now"
               >
                 ↻ Refresh
               </button>
