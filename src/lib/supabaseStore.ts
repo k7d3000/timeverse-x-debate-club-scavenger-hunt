@@ -522,21 +522,102 @@ export async function fetchTeams(): Promise<TeamRecord[]> {
   return sortTeamsForLeaderboard(readLocalTeams());
 }
 
+function mergeTeamWithRemote(remote: TeamRecord, incoming: TeamRecord): TeamRecord {
+  const completedSet = new Set<string>([...remote.completedStations, ...incoming.completedStations]);
+  const completedStations = Array.from(completedSet);
+
+  const stationPointsEarned: Record<string, number> = {
+    ...(remote.stationPointsEarned || {}),
+    ...(incoming.stationPointsEarned || {}),
+  };
+
+  const stationStartedAt: Record<string, number> = { ...(remote.stationStartedAt || {}) };
+  for (const [k, ts] of Object.entries(incoming.stationStartedAt || {})) {
+    stationStartedAt[k] = stationStartedAt[k] ? Math.min(stationStartedAt[k], ts) : ts;
+  }
+
+  const hintsUsed: Record<string, number> = { ...(remote.hintsUsed || {}) };
+  for (const [k, count] of Object.entries(incoming.hintsUsed || {})) {
+    hintsUsed[k] = Math.max(hintsUsed[k] || 0, count);
+  }
+
+  // Preserve all teammates from both remote and incoming without duplicates
+  const memberSet = new Set<string>();
+  const members: string[] = [];
+  for (const m of [...(remote.members || []), ...(incoming.members || [])]) {
+    const clean = m.trim();
+    const key = clean.toLowerCase();
+    if (clean && !memberSet.has(key) && members.length < EVENT_INFO.maxSquadSize) {
+      memberSet.add(key);
+      members.push(clean);
+    }
+  }
+
+  // Reconcile score cleanly: start from incoming.score, add points for any station solved on remote
+  // that incoming didn't have yet, and prevent double-counting if remote already solved a station
+  // that incoming just tried to solve simultaneously.
+  let mergedScore = incoming.score;
+  const incomingHas = new Set(incoming.completedStations);
+  const remoteHas = new Set(remote.completedStations);
+  for (const stId of remote.completedStations) {
+    if (!incomingHas.has(stId)) {
+      mergedScore += remote.stationPointsEarned?.[stId] ?? 0;
+    }
+  }
+  // If remote already had a higher score due to earlier teammate activity and no new stations were added by incoming
+  const incomingAddedStation = incoming.completedStations.some((id) => !remoteHas.has(id));
+  if (!incomingAddedStation && remote.score > mergedScore && incoming.score >= remote.score) {
+    mergedScore = remote.score;
+  }
+
+  const completedAt =
+    incoming.completedAt && remote.completedAt
+      ? Math.min(incoming.completedAt, remote.completedAt)
+      : incoming.completedAt || remote.completedAt || null;
+
+  return normalizeTeam({
+    ...remote,
+    ...incoming,
+    completedStations,
+    stationPointsEarned,
+    stationStartedAt,
+    hintsUsed,
+    members,
+    score: Math.max(0, mergedScore),
+    gateUnlocked: Boolean(remote.gateUnlocked || incoming.gateUnlocked),
+    completedAt,
+    joinCode: remote.joinCode || incoming.joinCode,
+    verificationCode: remote.verificationCode || incoming.verificationCode,
+  });
+}
+
 export async function upsertTeam(team: TeamRecord): Promise<TeamRecord> {
-  const clean = normalizeTeam(team);
+  let clean = normalizeTeam(team);
+
+  if (supabase) {
+    // Conflict-free merge with latest server state so teammates solving in parallel never clobber each other
+    const { data: existingRemote, error: fetchErr } = await supabase
+      .from('teams')
+      .select('*')
+      .eq('id', clean.id)
+      .maybeSingle();
+
+    if (!fetchErr && existingRemote) {
+      clean = mergeTeamWithRemote(fromSupabaseTeam(existingRemote as SupabaseTeamRow), clean);
+    }
+
+    const { error } = await supabase.from('teams').upsert(toSupabaseTeam(clean));
+    if (!error) {
+      markCloudSyncedId(clean.id);
+    }
+  }
+
   // Always keep local copy updated as backup
   const existing = readLocalTeams();
   const idx = existing.findIndex((t) => t.id === clean.id);
   const next = idx >= 0 ? existing.map((t) => (t.id === clean.id ? clean : t)) : [...existing, clean];
   writeLocalTeams(next);
 
-  if (supabase) {
-    const { error } = await supabase.from('teams').upsert(toSupabaseTeam(clean));
-    if (!error) {
-      markCloudSyncedId(clean.id);
-      return clean;
-    }
-  }
   return clean;
 }
 
@@ -788,6 +869,21 @@ export function subscribeToLiveUpdates(onChange: () => void): () => void {
     cleanups.push(() => {
       supabase?.removeChannel(channel);
     });
+
+    // Reliable mobile polling fallback (4s) + resume-on-focus so teammates stay 100% synced
+    // even when mobile browsers pause WebSockets in the background
+    const pollId = window.setInterval(() => {
+      if (typeof document === 'undefined' || !document.hidden) {
+        onChange();
+      }
+    }, 4000);
+    cleanups.push(() => window.clearInterval(pollId));
+
+    const visHandler = () => {
+      if (!document.hidden) onChange();
+    };
+    document.addEventListener('visibilitychange', visHandler);
+    cleanups.push(() => document.removeEventListener('visibilitychange', visHandler));
   }
 
   if (syncChannel) {
