@@ -751,11 +751,22 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
           <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
               <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)' }}>
-                Changes update players in real time. Copy any station&apos;s QR link and turn it into a printed QR sticker for your GUtech booth!
+                Changes update players in real time. Copy any station&apos;s QR link or print the styled cut-out physical cards!
               </p>
-              <button type="button" className="tv-btn tv-btn-ghost tv-btn-sm" onClick={onResetStations}>
-                Reset All to Defaults
-              </button>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <a
+                  href="/print-cards.html"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  id="admin-print-cards-btn"
+                  className="tv-btn tv-btn-past tv-btn-sm"
+                >
+                  🖨️ Print Physical Cards ↗
+                </a>
+                <button type="button" className="tv-btn tv-btn-ghost tv-btn-sm" onClick={onResetStations}>
+                  Reset All to Defaults
+                </button>
+              </div>
             </div>
 
             {stations.map((station) => {
