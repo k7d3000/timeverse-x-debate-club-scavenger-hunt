@@ -163,6 +163,18 @@ export function mergeStations(overrides: Record<string, StationOverride>): Stati
   return DEFAULT_STATIONS.map((station) => {
     const ov = overrides[station.id];
     if (!ov) return station;
+    // Automatically ignore stale pre-plate past-4 overrides (151305 / 4-digit year)
+    if (station.id === 'past-4') {
+      const ovCode = (ov.passcode || '').trim().toUpperCase();
+      const ovRiddle = (ov.riddle || '').toLowerCase();
+      const isStalePast4 =
+        ovCode === '151305' ||
+        ovRiddle.includes('4-digit year') ||
+        ovRiddle.includes('display card');
+      if (isStalePast4) {
+        return station;
+      }
+    }
     // Automatically ignore stale pre-redesign future-4 overrides (PARADOX / old cipher / old CHRONO)
     if (station.id === 'future-4') {
       const ovCode = (ov.passcode || '').trim().toUpperCase();

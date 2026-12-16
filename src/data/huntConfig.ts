@@ -252,10 +252,10 @@ export const DEFAULT_STATIONS: StationConfig[] = [
     difficulty: 'nightmare',
     zoneLabel: 'Past Zone · Classic Car Show & TimeVault',
     riddle:
-      'FOR CHAMPIONS ONLY. Multiply Fragment A by Fragment B to forge the vault code:\n• Fragment A: Walk through the Classic Car Show and find the oldest car on display. Take the 4-digit year written on its display card.\n• Fragment B: Take the number of planets on SpaceToon’s roster, multiply by the bit-width of the original Nintendo NES, then subtract the atomic number of Lithium.',
-    passcode: '151305',
+      'FOR CHAMPIONS ONLY. Multiply Fragment A by Fragment B to forge the vault code:\n• Fragment A: Walk through the Classic Car Show and find the oldest car on display. Take the number on its number plate.\n• Fragment B: Take the number of planets on SpaceToon’s roster, multiply by the bit-width of the original Nintendo NES, then subtract the atomic number of Lithium.',
+    passcode: '21714',
     hints: [
-      'Head straight to the Classic Car Show in the Past Zone and check the display cards to spot the earliest 4-digit manufacturing year.',
+      'Head straight to the Classic Car Show in the Past Zone, find the oldest car on display, and read the number on its number plate.',
       'For Fragment B: count SpaceToon’s planet roster, multiply by the NES bit-width, subtract Lithium’s atomic number — then multiply Fragment A × Fragment B.',
     ],
     points: 750,
