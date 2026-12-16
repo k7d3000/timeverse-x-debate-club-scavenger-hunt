@@ -37,6 +37,9 @@ export interface StationConfig {
   decayPenalty: number;
   /** Small point penalty per wrong answer on non-physical on-screen puzzles (0 for physical booths) */
   wrongAnswerPenalty?: number;
+  /** Optional press-and-hold UV ink override that hides the true rule from static screenshots/AI */
+  uvRuleLabel?: string;
+  uvHiddenRule?: string;
   successFact: string;
 }
 

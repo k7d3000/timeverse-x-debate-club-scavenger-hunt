@@ -72,10 +72,24 @@ export const ScavengerHuntView: React.FC<ScavengerHuntViewProps> = ({
   const [cardFlash, setCardFlash] = useState<Record<string, 'correct' | 'wrong'>>({});
   const [gateFlash, setGateFlash] = useState<'correct' | 'wrong' | null>(null);
   const [activeMiniGameStation, setActiveMiniGameStation] = useState<StationConfig | null>(null);
+  const [uvHeldStationId, setUvHeldStationId] = useState<string | null>(null);
   const [nowTick, setNowTick] = useState(Date.now());
   const [gateBlanks, setGateBlanks] = useState<[string, string, string]>(['', '', '']);
   const [gateError, setGateError] = useState('');
   const confettiCanvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  useEffect(() => {
+    if (!uvHeldStationId) return;
+    const release = () => setUvHeldStationId(null);
+    window.addEventListener('pointerup', release);
+    window.addEventListener('pointercancel', release);
+    window.addEventListener('blur', release);
+    return () => {
+      window.removeEventListener('pointerup', release);
+      window.removeEventListener('pointercancel', release);
+      window.removeEventListener('blur', release);
+    };
+  }, [uvHeldStationId]);
 
   const isGateUnlocked = Boolean(team.gateUnlocked) || team.completedStations.length > 0;
   const isCompleted = team.completedStations.length >= stations.length;
@@ -672,6 +686,47 @@ export const ScavengerHuntView: React.FC<ScavengerHuntViewProps> = ({
                         >
                           {station.riddle}
                         </div>
+
+                        {station.uvHiddenRule && !solved && (
+                          <button
+                            type="button"
+                            id={`uv-scan-btn-${station.id}`}
+                            className={`uv-scanner-btn ${uvHeldStationId === station.id ? 'active' : ''}`}
+                            onPointerDown={(e) => {
+                              e.preventDefault();
+                              setUvHeldStationId(station.id);
+                            }}
+                            onPointerUp={() => setUvHeldStationId(null)}
+                            onPointerLeave={() => setUvHeldStationId(null)}
+                            onPointerCancel={() => setUvHeldStationId(null)}
+                            onContextMenu={(e) => e.preventDefault()}
+                            onKeyDown={(e) => {
+                              if (e.key === ' ' || e.key === 'Enter') {
+                                e.preventDefault();
+                                setUvHeldStationId(station.id);
+                              }
+                            }}
+                            onKeyUp={() => setUvHeldStationId(null)}
+                            aria-pressed={uvHeldStationId === station.id}
+                          >
+                            <div className="uv-scanner-header">
+                              <span>
+                                🔦{' '}
+                                {uvHeldStationId === station.id
+                                  ? 'UV INK ACTIVE · KEEP HOLDING'
+                                  : station.uvRuleLabel || 'PRESS & HOLD TO SCAN UV RULES'}
+                              </span>
+                              <span>{uvHeldStationId === station.id ? '● ON' : 'HOLD'}</span>
+                            </div>
+                            {uvHeldStationId === station.id ? (
+                              <div className="uv-scanner-revealed-body">{station.uvHiddenRule}</div>
+                            ) : (
+                              <div className="uv-scanner-locked-hint">
+                                Hidden UV ink only appears while holding down this scanner
+                              </div>
+                            )}
+                          </button>
+                        )}
 
                         {solved ? (
                           <div className="solved-stamp-banner">

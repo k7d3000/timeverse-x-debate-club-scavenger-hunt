@@ -1716,6 +1716,65 @@ a {
   transition: width 0.1s linear;
 }
 
+/* Interactive Press-and-Hold UV Scanner (Anti-Screenshot Decoy Reveal) */
+.uv-scanner-btn {
+  width: 100%;
+  text-align: left;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(139, 92, 246, 0.08);
+  border: 1.5px dashed rgba(192, 132, 252, 0.42);
+  color: #e9d5ff;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: none;
+  transition: background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.uv-scanner-btn:hover {
+  border-color: rgba(216, 180, 254, 0.72);
+  background: rgba(139, 92, 246, 0.14);
+}
+
+.uv-scanner-btn.active {
+  background:
+    radial-gradient(ellipse 90% 80% at 50% 0%, rgba(192, 132, 252, 0.34), transparent 72%),
+    radial-gradient(ellipse 80% 80% at 50% 100%, rgba(255, 126, 182, 0.22), transparent 72%),
+    rgba(28, 13, 56, 0.96);
+  border-style: solid;
+  border-color: #d8b4fe;
+  box-shadow: 0 0 26px rgba(192, 132, 252, 0.45), inset 0 0 20px rgba(192, 132, 252, 0.22);
+}
+
+.uv-scanner-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-family: var(--font-pixel);
+  font-size: 0.6rem;
+  letter-spacing: 0.08em;
+  color: #d8b4fe;
+}
+
+.uv-scanner-revealed-body {
+  margin-top: 8px;
+  font-size: 0.88rem;
+  line-height: 1.48;
+  color: #ffffff;
+  font-weight: 600;
+  text-shadow: 0 0 12px rgba(216, 180, 254, 0.65);
+}
+
+.uv-scanner-locked-hint {
+  margin-top: 4px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
 /* Future Quantum Matrix / Start Reactor Mini-Game */
 .orbital-rings-stage {
   position: relative;

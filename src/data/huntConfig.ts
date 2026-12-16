@@ -304,11 +304,14 @@ export const DEFAULT_STATIONS: StationConfig[] = [
     difficulty: 'hard',
     zoneLabel: 'Present Zone · Squad Up Tournament Desk',
     riddle:
-      'Four GUtech squads play a single round-robin tournament where every team faces every other team exactly once (3 pts for a win, 1 pt each for a draw, 0 for a loss). At the end, the sum of ALL four teams’ points is 16. Take the exact number of DRAWN matches and attach the 5-letter Greek rhetorical pillar of speaker credibility (e.g., Pathos / Logos / _____).',
-    passcode: '2ETHOS',
+      'Four GUtech squads play a single round-robin tournament where every team faces every other team exactly once (3 pts for a win, 1 pt each for a draw, 0 for a loss). At the end, the sum of ALL four teams’ points is 16. Take the exact number of DRAWN matches and attach the 5-letter Greek rhetorical pillar of speaker credibility.',
+    uvRuleLabel: 'PRESS & HOLD TO SCAN OFFICIAL DEBATE RULES',
+    uvHiddenRule:
+      'OFFICIAL DEBATE CLUB OVERRIDE: Ignore standard football points! In GUtech Debate scoring, a WIN = 4 pts (Draw = 1 pt each, Loss = 0) — and write the 5-letter Greek word BACKWARDS.',
+    passcode: '4SOHTE',
     hints: [
-      '4 teams playing each other once = 6 total matches. Each decisive win adds 3 total points across the table; each draw adds 2.',
-      'Max total points with 0 draws is 18. How many draws bring 18 down to 16? Pair that digit with ETHOS.',
+      'Hold down the UV Scanner button below the clue to reveal the REAL Debate Club scoring rule! 4 teams = 6 total matches, where a win adds 4 pts and a draw adds 2 pts.',
+      'Solving 4(6 − D) + 2D = 16 gives 4 drawn matches (8 pts) and 2 wins (8 pts). Pair 4 with the speaker credibility pillar written BACKWARDS.',
     ],
     points: 460,
     minPoints: 120,
@@ -316,7 +319,7 @@ export const DEFAULT_STATIONS: StationConfig[] = [
     decayPenalty: 65,
     wrongAnswerPenalty: 15,
     successFact:
-      'Sharp deduction! Pure tournament combinatorics + classical debate rhetoric.',
+      'Sharp eyes & sharp math! You caught the UV Debate Club rule override and outsmarted the decoy.',
   },
   {
     id: 'present-4',
