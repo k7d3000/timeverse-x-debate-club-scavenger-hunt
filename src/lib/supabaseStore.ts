@@ -464,12 +464,59 @@ function toSupabaseTeam(team: TeamRecord): SupabaseTeamRow {
   };
 }
 
+const CLOUD_SYNCED_IDS_KEY = 'timeverse_cloud_synced_ids_v1';
+
+function readCloudSyncedIds(): Set<string> {
+  try {
+    const raw = localStorage.getItem(CLOUD_SYNCED_IDS_KEY);
+    if (!raw) return new Set();
+    const arr = JSON.parse(raw);
+    return Array.isArray(arr) ? new Set(arr.filter((x): x is string => typeof x === 'string')) : new Set();
+  } catch {
+    return new Set();
+  }
+}
+
+function markCloudSyncedId(teamId: string) {
+  try {
+    const set = readCloudSyncedIds();
+    set.add(teamId);
+    localStorage.setItem(CLOUD_SYNCED_IDS_KEY, JSON.stringify(Array.from(set)));
+  } catch {
+    // ignore
+  }
+}
+
 // ---------- Public Store API ----------
 export async function fetchTeams(): Promise<TeamRecord[]> {
   if (supabase) {
     const { data, error } = await supabase.from('teams').select('*');
     if (!error && data) {
-      return sortTeamsForLeaderboard((data as SupabaseTeamRow[]).map(fromSupabaseTeam));
+      const remoteTeams = (data as SupabaseTeamRow[]).map(fromSupabaseTeam);
+      const remoteIds = new Set(remoteTeams.map((t) => t.id));
+      const syncedIds = readCloudSyncedIds();
+
+      // Mark all teams currently in Supabase as synced
+      for (const id of remoteIds) {
+        if (!syncedIds.has(id)) markCloudSyncedId(id);
+      }
+
+      // Auto-rescue: if this phone created/played a squad locally BEFORE the Supabase table existed,
+      // seamlessly upload it to Supabase once so players keep 100% of their progress and appear on the leaderboard!
+      const localTeams = readLocalTeams();
+      const unsyncedLocal = localTeams.filter((lt) => !remoteIds.has(lt.id) && !syncedIds.has(lt.id));
+      if (unsyncedLocal.length > 0) {
+        for (const lt of unsyncedLocal) {
+          const { error: upErr } = await supabase.from('teams').upsert(toSupabaseTeam(lt));
+          if (!upErr) {
+            markCloudSyncedId(lt.id);
+            remoteTeams.push(lt);
+            remoteIds.add(lt.id);
+          }
+        }
+      }
+
+      return sortTeamsForLeaderboard(remoteTeams);
     }
   }
   return sortTeamsForLeaderboard(readLocalTeams());
@@ -477,14 +524,19 @@ export async function fetchTeams(): Promise<TeamRecord[]> {
 
 export async function upsertTeam(team: TeamRecord): Promise<TeamRecord> {
   const clean = normalizeTeam(team);
-  if (supabase) {
-    const { error } = await supabase.from('teams').upsert(toSupabaseTeam(clean));
-    if (!error) return clean;
-  }
+  // Always keep local copy updated as backup
   const existing = readLocalTeams();
   const idx = existing.findIndex((t) => t.id === clean.id);
   const next = idx >= 0 ? existing.map((t) => (t.id === clean.id ? clean : t)) : [...existing, clean];
   writeLocalTeams(next);
+
+  if (supabase) {
+    const { error } = await supabase.from('teams').upsert(toSupabaseTeam(clean));
+    if (!error) {
+      markCloudSyncedId(clean.id);
+      return clean;
+    }
+  }
   return clean;
 }
 
