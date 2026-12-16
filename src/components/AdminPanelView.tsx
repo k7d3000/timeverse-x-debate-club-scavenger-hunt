@@ -355,6 +355,14 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
             </button>
             <button
               type="button"
+              id="projector-scene-hype"
+              className={`tv-btn tv-btn-sm ${projectorState.scene === 'hype_register' ? 'tv-btn-future' : 'tv-btn-ghost'}`}
+              onClick={() => handleSelectProjectorScene('hype_register')}
+            >
+              🚀 Hype &amp; Register Screen
+            </button>
+            <button
+              type="button"
               id="projector-scene-qr"
               className={`tv-btn tv-btn-sm ${projectorState.scene === 'qr_poster' ? 'tv-btn-past' : 'tv-btn-ghost'}`}
               onClick={() => handleSelectProjectorScene('qr_poster')}
@@ -369,6 +377,15 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
             >
               ✨ Eras Showcase
             </button>
+            <a
+              href="/register"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="tv-btn tv-btn-ghost tv-btn-sm"
+              title="Open standalone Pre-Launch Hype & Register screen in a new tab"
+            >
+              /register ↗
+            </a>
           </div>
 
           <form className="admin-projector-banner-form" onSubmit={handlePushBanner}>

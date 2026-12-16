@@ -52,6 +52,7 @@ import { LeaderboardView } from './components/LeaderboardView';
 import { AdminPanelView } from './components/AdminPanelView';
 import { HowToPlayModal } from './components/HowToPlayModal';
 import { ProjectorDisplayView } from './components/ProjectorDisplayView';
+import { RegisterHypeView } from './components/RegisterHypeView';
 import {
   CompassRadarIcon,
   DebateClubIcon,
@@ -91,14 +92,29 @@ function isProjectorRouteLocation(): boolean {
   }
 }
 
+/** Detect if this window is the Pre-Launch Hype & Registration screen (/register, ?register=1, or #register) */
+function isRegisterRouteLocation(): boolean {
+  try {
+    const path = window.location.pathname.replace(/\/+$/, '').toLowerCase();
+    const params = new URLSearchParams(window.location.search);
+    const hash = window.location.hash.toLowerCase();
+    return path.endsWith('/register') || params.has('register') || hash === '#register';
+  } catch {
+    return false;
+  }
+}
+
 export function App() {
   const [isStandaloneProjector, setIsStandaloneProjector] = useState<boolean>(() =>
     isProjectorRouteLocation()
   );
+  const [isStandaloneRegister, setIsStandaloneRegister] = useState<boolean>(() =>
+    isRegisterRouteLocation()
+  );
 
   const [showIntro, setShowIntro] = useState<boolean>(() => {
     try {
-      if (isAdminRouteLocation() || isProjectorRouteLocation()) return false;
+      if (isAdminRouteLocation() || isProjectorRouteLocation() || isRegisterRouteLocation()) return false;
       const params = new URLSearchParams(window.location.search);
       if (params.get('code')) return false;
       return sessionStorage.getItem(CRT_SEEN_KEY) !== '1';
@@ -131,15 +147,22 @@ export function App() {
     return params.get('code');
   });
 
-  // Listen to browser navigation (/admin, /projector)
+  // Listen to browser navigation (/admin, /projector, /register)
   useEffect(() => {
     const syncRoute = () => {
       if (isProjectorRouteLocation()) {
         setIsStandaloneProjector(true);
+        setIsStandaloneRegister(false);
         setShowIntro(false);
         return;
       }
       setIsStandaloneProjector(false);
+      if (isRegisterRouteLocation()) {
+        setIsStandaloneRegister(true);
+        setShowIntro(false);
+        return;
+      }
+      setIsStandaloneRegister(false);
       if (isAdminRouteLocation()) {
         setView('admin');
         setShowIntro(false);
@@ -539,6 +562,20 @@ export function App() {
         projectorState={projectorState}
         isStandaloneWindow={isStandaloneProjector}
         onExit={() => setProjectorFullscreen(false)}
+        onRefresh={loadData}
+      />
+    );
+  }
+
+  // Dedicated Standalone Pre-Launch Hype & Registration Attract Screen (/register)
+  if (isStandaloneRegister) {
+    return (
+      <RegisterHypeView
+        teams={teams}
+        totalStations={stations.length}
+        registrationOpen={registrationOpen}
+        huntLaunchMode={huntLaunchMode}
+        standalone
         onRefresh={loadData}
       />
     );

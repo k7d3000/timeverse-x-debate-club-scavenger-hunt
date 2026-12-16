@@ -594,7 +594,10 @@ function readLocalProjectorState(): ProjectorScreenState {
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<ProjectorScreenState>;
       const scene =
-        parsed.scene === 'qr_poster' || parsed.scene === 'eras' || parsed.scene === 'leaderboard'
+        parsed.scene === 'qr_poster' ||
+        parsed.scene === 'eras' ||
+        parsed.scene === 'hype_register' ||
+        parsed.scene === 'leaderboard'
           ? parsed.scene
           : 'leaderboard';
       return {
@@ -628,7 +631,10 @@ export async function fetchProjectorState(): Promise<ProjectorScreenState> {
     if (!error && data && data.payload) {
       const p = data.payload as Partial<ProjectorScreenState>;
       const scene =
-        p.scene === 'qr_poster' || p.scene === 'eras' || p.scene === 'leaderboard'
+        p.scene === 'qr_poster' ||
+        p.scene === 'eras' ||
+        p.scene === 'hype_register' ||
+        p.scene === 'leaderboard'
           ? p.scene
           : 'leaderboard';
       return {

@@ -102,7 +102,7 @@ export interface DeviceLockRecord {
   lockedAt: number;
 }
 
-export type ProjectorScene = 'leaderboard' | 'qr_poster' | 'eras';
+export type ProjectorScene = 'leaderboard' | 'hype_register' | 'qr_poster' | 'eras';
 
 export interface ProjectorScreenState {
   scene: ProjectorScene;

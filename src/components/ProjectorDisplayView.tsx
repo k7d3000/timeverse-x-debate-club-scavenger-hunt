@@ -10,6 +10,7 @@ import type { HuntLaunchMode, ProjectorScreenState, StationConfig, TeamRecord } 
 import { LeaderboardView } from './LeaderboardView';
 import { EventShowcaseView } from './EventShowcaseView';
 import { DebateClubIcon, TimeVerseLogo } from './Icons';
+import { RegisterHypeView } from './RegisterHypeView';
 
 interface ProjectorDisplayViewProps {
   teams: TeamRecord[];
@@ -139,6 +140,16 @@ export const ProjectorDisplayView: React.FC<ProjectorDisplayViewProps> = ({
             huntLaunchMode={huntLaunchMode}
             projectorMode
             showSignupQr
+            onRefresh={onRefresh}
+          />
+        )}
+
+        {projectorState.scene === 'hype_register' && (
+          <RegisterHypeView
+            teams={teams}
+            totalStations={stations.length}
+            registrationOpen={registrationOpen}
+            huntLaunchMode={huntLaunchMode}
             onRefresh={onRefresh}
           />
         )}

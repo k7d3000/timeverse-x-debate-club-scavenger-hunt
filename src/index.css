@@ -4721,12 +4721,577 @@ a {
   }
 }
 
+/* ==========================================================================
+   PRE-LAUNCH HYPE & REGISTRATION ATTRACT SCREEN (/register & Projector Scene)
+   ========================================================================== */
+
+.hype-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 26px;
+  padding: 24px 30px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  background:
+    radial-gradient(ellipse 68% 60% at 14% 12%, rgba(255, 78, 184, 0.22), transparent 62%),
+    radial-gradient(ellipse 64% 62% at 86% 18%, rgba(92, 225, 230, 0.22), transparent 60%),
+    radial-gradient(ellipse 60% 55% at 50% 92%, rgba(245, 197, 99, 0.16), transparent 65%),
+    linear-gradient(155deg, #161135 0%, #09071a 100%);
+  border: 1.5px solid rgba(255, 255, 255, 0.14);
+  box-shadow:
+    0 28px 80px rgba(0, 0, 0, 0.65),
+    0 0 70px rgba(92, 225, 230, 0.14),
+    0 0 55px rgba(255, 126, 182, 0.12);
+}
+
+.hype-ambient-backdrop {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.hype-rings-svg {
+  position: absolute;
+  inset: -4% -2%;
+  width: 104%;
+  height: 108%;
+  opacity: 0.9;
+  filter: drop-shadow(0 0 10px rgba(92, 225, 230, 0.24));
+}
+
+/* Shooting stars gliding diagonally across the cosmic backdrop */
+.hype-shooting-star {
+  position: absolute;
+  width: 150px;
+  height: 2.5px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 126, 182, 0.85), #ffffff);
+  box-shadow: 0 0 14px rgba(255, 255, 255, 0.85), 0 0 24px rgba(255, 126, 182, 0.7);
+  opacity: 0;
+  transform: rotate(-22deg);
+  animation: hypeShoot 7.5s linear infinite;
+}
+
+.hype-shooting-star.shoot-1 {
+  top: 14%;
+  left: -12%;
+  animation-delay: 0.4s;
+}
+
+.hype-shooting-star.shoot-2 {
+  top: 48%;
+  left: -14%;
+  width: 120px;
+  background: linear-gradient(90deg, rgba(92, 225, 230, 0), rgba(92, 225, 230, 0.9), #ffffff);
+  animation-duration: 9.2s;
+  animation-delay: 3.1s;
+}
+
+.hype-shooting-star.shoot-3 {
+  top: 76%;
+  left: -10%;
+  width: 135px;
+  background: linear-gradient(90deg, rgba(245, 197, 99, 0), rgba(245, 197, 99, 0.9), #ffffff);
+  animation-duration: 8.4s;
+  animation-delay: 5.4s;
+}
+
+@keyframes hypeShoot {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) rotate(-18deg);
+  }
+  8% {
+    opacity: 0.95;
+  }
+  32% {
+    opacity: 0.85;
+  }
+  42% {
+    opacity: 0;
+    transform: translate3d(125vw, -34vh, 0) rotate(-18deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(125vw, -34vh, 0) rotate(-18deg);
+  }
+}
+
+.hype-sparkle {
+  position: absolute;
+  font-size: 1.15rem;
+  color: #ffffff;
+  text-shadow: 0 0 14px rgba(255, 126, 182, 0.9), 0 0 24px rgba(92, 225, 230, 0.7);
+  animation: hypeTwinkle 3.2s ease-in-out infinite;
+}
+
+.hype-sparkle.sp-1 { top: 8%; left: 10%; color: var(--past-color); animation-delay: 0s; }
+.hype-sparkle.sp-2 { top: 12%; left: 56%; color: var(--present-color); animation-delay: 0.7s; font-size: 1.35rem; }
+.hype-sparkle.sp-3 { top: 24%; right: 6%; color: var(--future-color); animation-delay: 1.4s; }
+.hype-sparkle.sp-4 { bottom: 18%; left: 6%; color: var(--future-color); animation-delay: 2.1s; font-size: 1.3rem; }
+.hype-sparkle.sp-5 { bottom: 10%; left: 48%; color: #ffffff; animation-delay: 0.9s; }
+.hype-sparkle.sp-6 { bottom: 12%; right: 8%; color: var(--past-color); animation-delay: 1.8s; }
+
+@keyframes hypeTwinkle {
+  0%, 100% { opacity: 0.3; transform: scale(0.75) rotate(0deg); }
+  50% { opacity: 1; transform: scale(1.22) rotate(22deg); }
+}
+
+.hype-main-grid {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1.32fr) minmax(320px, 0.78fr);
+  gap: 28px;
+  align-items: center;
+  height: 100%;
+  min-height: 0;
+}
+
+.hype-left-col {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 16px;
+  min-width: 0;
+}
+
+.hype-brand-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.hype-era-chips {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hype-era-chip {
+  font-family: var(--font-pixel);
+  font-size: 0.54rem;
+  letter-spacing: 0.08em;
+  padding: 6px 11px;
+  border-radius: 999px;
+  background: rgba(14, 12, 34, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  animation: hypeChipBob 3.8s ease-in-out infinite;
+}
+
+.hype-era-chip.past {
+  color: var(--past-color);
+  border-color: rgba(245, 197, 99, 0.45);
+  animation-delay: 0s;
+}
+
+.hype-era-chip.present {
+  color: var(--present-color);
+  border-color: rgba(255, 126, 182, 0.48);
+  animation-delay: 0.55s;
+}
+
+.hype-era-chip.future {
+  color: var(--future-color);
+  border-color: rgba(92, 225, 230, 0.48);
+  animation-delay: 1.1s;
+}
+
+@keyframes hypeChipBob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+.hype-hero-lockup {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.hype-logo-float {
+  flex-shrink: 0;
+  animation: hypeLogoFloat 5.2s ease-in-out infinite;
+}
+
+@keyframes hypeLogoFloat {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-7px); }
+}
+
+.hype-headline-block {
+  min-width: 0;
+}
+
+.hype-kicker {
+  font-size: 0.64rem;
+  color: var(--future-color);
+  letter-spacing: 0.18em;
+  margin-bottom: 6px;
+}
+
+.hype-title {
+  font-size: clamp(2.1rem, 3.6vw, 3.4rem);
+  line-height: 0.98;
+  color: #ffffff;
+  text-shadow: 0 0 28px rgba(255, 126, 182, 0.25);
+}
+
+.hype-title-accent {
+  background: linear-gradient(90deg, #ff56b2, #f5c563, #5ce1e6, #ff56b2);
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: hypeGradientShift 5s linear infinite;
+}
+
+@keyframes hypeGradientShift {
+  0% { background-position: 0% center; }
+  100% { background-position: 220% center; }
+}
+
+/* Giant Launch Countdown Card */
+.hype-countdown-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 16px 22px;
+  border-radius: 18px;
+  background:
+    radial-gradient(ellipse 70% 100% at 88% 50%, rgba(245, 197, 99, 0.2), transparent 68%),
+    linear-gradient(120deg, rgba(16, 14, 42, 0.92), rgba(24, 17, 56, 0.92));
+  border: 1.5px solid rgba(245, 197, 99, 0.5);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45), 0 0 34px rgba(245, 197, 99, 0.14);
+}
+
+.hype-countdown-left {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.hype-status-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.hype-open-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--font-pixel);
+  font-size: 0.58rem;
+  letter-spacing: 0.1em;
+  padding: 6px 12px;
+  border-radius: 999px;
+}
+
+.hype-open-pill.is-open {
+  color: #4ade80;
+  background: rgba(74, 222, 128, 0.14);
+  border: 1px solid rgba(74, 222, 128, 0.52);
+  box-shadow: 0 0 18px rgba(74, 222, 128, 0.2);
+}
+
+.hype-open-pill.is-closed {
+  color: var(--past-color);
+  background: rgba(245, 197, 99, 0.14);
+  border: 1px solid rgba(245, 197, 99, 0.48);
+}
+
+.hype-live-tally {
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+}
+
+.hype-live-tally strong {
+  color: #ffffff;
+}
+
+.hype-countdown-sub {
+  font-size: 0.92rem;
+  color: var(--text-secondary);
+  margin: 0;
+}
+
+.hype-clock-box {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  flex-shrink: 0;
+  padding: 8px 16px;
+  border-radius: 14px;
+  background: rgba(8, 7, 22, 0.72);
+  border: 1px solid rgba(92, 225, 230, 0.35);
+}
+
+.hype-clock-digits {
+  font-size: clamp(1.9rem, 3vw, 2.75rem);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--past-color);
+  line-height: 1.05;
+  text-shadow: 0 0 22px rgba(245, 197, 99, 0.52);
+}
+
+/* 3 Simple Scavenger Hunt Info Cards */
+.hype-info-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.hype-info-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 13px 14px;
+  border-radius: 15px;
+  background: rgba(16, 13, 38, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  backdrop-filter: blur(8px);
+  animation: hypeCardPulse 5.6s ease-in-out infinite;
+}
+
+.hype-info-card.card-1 { border-top: 2px solid var(--future-color); animation-delay: 0s; }
+.hype-info-card.card-2 { border-top: 2px solid var(--present-color); animation-delay: 1.2s; }
+.hype-info-card.card-3 { border-top: 2px solid var(--past-color); animation-delay: 2.4s; }
+
+@keyframes hypeCardPulse {
+  0%, 100% { box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32); }
+  50% { box-shadow: 0 12px 32px rgba(92, 225, 230, 0.14); }
+}
+
+.hype-info-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 24px;
+  border-radius: 7px;
+  border: 1px solid;
+  font-family: var(--font-pixel);
+  font-size: 0.56rem;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.hype-info-title {
+  font-size: 0.94rem;
+  font-weight: 800;
+  color: #ffffff;
+  margin: 0 0 4px;
+}
+
+.hype-info-text {
+  font-size: 0.78rem;
+  line-height: 1.38;
+  color: var(--text-secondary);
+  margin: 0;
+}
+
+/* Right Column: Animated Glowing QR Portal + Live Joined Ticker */
+.hype-right-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+
+.hype-qr-portal-card {
+  position: relative;
+  width: 100%;
+  max-width: 390px;
+  padding: 22px 22px 18px;
+  border-radius: 26px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  background:
+    radial-gradient(ellipse 85% 55% at 50% 0%, rgba(92, 225, 230, 0.25), transparent 65%),
+    radial-gradient(ellipse 85% 55% at 50% 100%, rgba(255, 126, 182, 0.24), transparent 65%),
+    linear-gradient(165deg, #1b1644 0%, #0c0a24 100%);
+  border: 2px solid rgba(92, 225, 230, 0.58);
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.6),
+    0 0 48px rgba(92, 225, 230, 0.2),
+    0 0 36px rgba(255, 126, 182, 0.16);
+  color: #ffffff;
+  cursor: pointer;
+  overflow: hidden;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease;
+}
+
+.hype-qr-portal-card:hover {
+  transform: translateY(-3px) scale(1.015);
+  border-color: rgba(255, 126, 182, 0.85);
+}
+
+.hype-qr-pulse-ring {
+  position: absolute;
+  inset: -40px;
+  border-radius: 50%;
+  border: 1.5px dashed rgba(92, 225, 230, 0.28);
+  pointer-events: none;
+}
+
+.hype-qr-pulse-ring.ring-a {
+  animation: hypePortalSpinCW 22s linear infinite;
+}
+
+.hype-qr-pulse-ring.ring-b {
+  inset: -16px;
+  border-color: rgba(255, 126, 182, 0.24);
+  animation: hypePortalSpinCCW 16s linear infinite;
+}
+
+@keyframes hypePortalSpinCW {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes hypePortalSpinCCW {
+  from { transform: rotate(360deg); }
+  to { transform: rotate(0deg); }
+}
+
+.hype-qr-kicker {
+  position: relative;
+  z-index: 2;
+  font-size: 0.7rem;
+  color: var(--past-color);
+  letter-spacing: 0.18em;
+  text-shadow: 0 0 14px rgba(245, 197, 99, 0.55);
+}
+
+.hype-qr-plate {
+  position: relative;
+  z-index: 2;
+  padding: 14px;
+  border-radius: 20px;
+  background: #ffffff;
+  box-shadow:
+    0 0 42px rgba(255, 126, 182, 0.36),
+    0 0 26px rgba(92, 225, 230, 0.32),
+    0 14px 32px rgba(0, 0, 0, 0.5);
+  overflow: hidden;
+}
+
+.hype-qr-img {
+  width: clamp(210px, 26vh, 270px);
+  height: clamp(210px, 26vh, 270px);
+  display: block;
+  border-radius: 8px;
+}
+
+/* Smooth subtle laser scanline over QR plate (low opacity so cameras scan instantly) */
+.hype-qr-scanline {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  height: 3px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, rgba(92, 225, 230, 0.85), rgba(255, 126, 182, 0.9), transparent);
+  box-shadow: 0 0 12px rgba(92, 225, 230, 0.7);
+  opacity: 0.45;
+  pointer-events: none;
+  animation: hypeScanSweep 3.2s ease-in-out infinite;
+}
+
+@keyframes hypeScanSweep {
+  0%, 100% { top: 14px; }
+  50% { top: calc(100% - 17px); }
+}
+
+.hype-qr-cta {
+  position: relative;
+  z-index: 2;
+  text-align: center;
+}
+
+/* Live Squad Joined Ticker */
+.hype-joined-ticker {
+  width: 100%;
+  max-width: 390px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: rgba(16, 14, 38, 0.86);
+  border: 1px solid rgba(74, 222, 128, 0.42);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.38);
+}
+
+.hype-ticker-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #4ade80;
+  box-shadow: 0 0 12px #4ade80;
+  flex-shrink: 0;
+  animation: ledPulse 1.6s ease-in-out infinite;
+}
+
+.hype-ticker-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  animation: qrFadeIn 0.35s ease;
+}
+
+.hype-ticker-text {
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hype-ticker-text strong {
+  color: #ffffff;
+}
+
+@media (max-width: 1024px) {
+  .hype-main-grid {
+    grid-template-columns: 1fr;
+    gap: 18px;
+    overflow-y: auto;
+  }
+  .hype-info-cards {
+    grid-template-columns: 1fr;
+  }
+  .hype-hero-lockup {
+    flex-direction: column;
+    text-align: center;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .tv-logo-animated *,
   .hero-logo-float,
   .hero-dotted-orbit-cw,
-  .hero-ambient-star {
+  .hero-ambient-star,
+  .hype-shooting-star,
+  .hype-sparkle,
+  .hype-logo-float,
+  .hype-qr-scanline {
     animation: none !important;
   }
 }
+
 
