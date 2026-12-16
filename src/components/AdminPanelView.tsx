@@ -755,7 +755,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                             onChange={(e) =>
                               setDraftStation({
                                 ...draftStation,
-                                decayIntervalMinutes: Math.max(1, Number(e.target.value) || 5),
+                                decayIntervalMinutes: Math.max(0, Number(e.target.value) || 0),
                               })
                             }
                           />
@@ -795,6 +795,39 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                         />
                       </div>
 
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 10 }}>
+                        <div>
+                          <label className="tv-field-label">HINT 1 (-25 PTS)</label>
+                          <textarea
+                            id={`edit-hint-1-${station.id}`}
+                            className="tv-input"
+                            rows={2}
+                            value={draftStation.hints?.[0] ?? ''}
+                            onChange={(e) =>
+                              setDraftStation({
+                                ...draftStation,
+                                hints: [e.target.value, draftStation.hints?.[1] ?? ''],
+                              })
+                            }
+                          />
+                        </div>
+                        <div>
+                          <label className="tv-field-label">HINT 2 (-50 PTS)</label>
+                          <textarea
+                            id={`edit-hint-2-${station.id}`}
+                            className="tv-input"
+                            rows={2}
+                            value={draftStation.hints?.[1] ?? ''}
+                            onChange={(e) =>
+                              setDraftStation({
+                                ...draftStation,
+                                hints: [draftStation.hints?.[0] ?? '', e.target.value],
+                              })
+                            }
+                          />
+                        </div>
+                      </div>
+
                       <div style={{ display: 'flex', gap: 8 }}>
                         <button
                           type="button"
@@ -823,7 +856,10 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                     <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
                       <div>
                         <div className="font-pixel" style={{ fontSize: '0.6rem', color: 'var(--past-color)' }}>
-                          {station.era.toUpperCase()} · {station.difficulty.toUpperCase()} · {station.points}→{station.minPoints} PTS (-{station.decayPenalty}/{station.decayIntervalMinutes}m)
+                          {station.era.toUpperCase()} · {station.difficulty.toUpperCase()} ·{' '}
+                          {station.decayPenalty <= 0
+                            ? `${station.points} PTS (NO TIMER)`
+                            : `${station.points}→${station.minPoints} PTS (-${station.decayPenalty}/${station.decayIntervalMinutes}m)`}
                         </div>
                         <div style={{ fontWeight: 700, fontSize: '1.05rem', marginTop: 3 }}>{station.title}</div>
                         <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', marginTop: 2 }}>
@@ -860,7 +896,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                               minPoints: station.minPoints,
                               decayIntervalMinutes: station.decayIntervalMinutes,
                               decayPenalty: station.decayPenalty,
-                              hints: station.hints,
+                              hints: [station.hints[0], station.hints[1]],
                             });
                           }}
                         >
