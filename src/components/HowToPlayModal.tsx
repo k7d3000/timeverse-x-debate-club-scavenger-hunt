@@ -44,7 +44,7 @@ export const HowToPlayModal: React.FC<HowToPlayModalProps> = ({ onClose }) => {
           <div className="htp-step-card">
             <div className="htp-step-num" style={{ color: 'var(--future-color)' }}>01</div>
             <div>
-              <h4>Form a Squad (1–4 Players) &amp; Wait for 6:00 PM</h4>
+              <h4>Form a Squad (1–4 Players) &amp; Wait for 6:15 PM</h4>
               <p>
                 Create a new squad to get a random <strong>4-character Join Code</strong>, or tap{' '}
                 <strong>&ldquo;Join with Code&rdquo;</strong> to team up with friends (min 1, max{' '}
