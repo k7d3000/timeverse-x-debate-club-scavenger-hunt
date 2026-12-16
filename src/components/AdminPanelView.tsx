@@ -473,7 +473,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                 className={`tv-btn tv-btn-sm ${huntLaunchMode === 'auto' ? 'tv-btn-past' : 'tv-btn-ghost'}`}
                 style={{ padding: '4px 8px', fontSize: '0.72rem' }}
                 onClick={() => onSetHuntLaunchMode('auto')}
-                title="Automatically unlock hunt at 4:00 PM"
+                title={`Automatically unlock hunt at ${EVENT_INFO.huntLaunchLabel}`}
               >
                 ⏱ Auto {EVENT_INFO.huntLaunchLabel}
               </button>
@@ -493,7 +493,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                 className={`tv-btn tv-btn-sm ${huntLaunchMode === 'locked' ? 'tv-btn-present' : 'tv-btn-ghost'}`}
                 style={{ padding: '4px 8px', fontSize: '0.72rem' }}
                 onClick={() => onSetHuntLaunchMode('locked')}
-                title="Keep squads in waiting lobby even past 4:00 PM"
+                title={`Keep squads in waiting lobby even past ${EVENT_INFO.huntLaunchLabel}`}
               >
                 ⏸ Hold Lobby
               </button>

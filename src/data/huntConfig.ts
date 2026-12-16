@@ -16,9 +16,9 @@ export const EVENT_INFO = {
   ticketApp: 'Snoonu',
   /** Wed 16 Dec 2026 15:00 Oman Time (UTC+4) */
   eventStartISO: '2026-12-16T15:00:00+04:00',
-  /** Scavenger Hunt puzzles unlock at 4:00 PM Oman Time (UTC+4) */
-  huntLaunchISO: '2026-12-16T16:00:00+04:00',
-  huntLaunchLabel: '4:00 PM',
+  /** Scavenger Hunt puzzles unlock at 4:30 PM Oman Time (UTC+4) */
+  huntLaunchISO: '2026-12-16T16:30:00+04:00',
+  huntLaunchLabel: '4:30 PM',
   eventEndISO: '2026-12-16T21:00:00+04:00',
   debateCredit: 'A GUtech Debate Club Original',
   adminPin: import.meta.env.VITE_ADMIN_PIN || '849263',

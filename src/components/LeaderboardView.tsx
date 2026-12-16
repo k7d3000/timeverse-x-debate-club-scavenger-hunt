@@ -250,7 +250,7 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
                     </div>
                     <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
                       {memberCount}/{EVENT_INFO.maxSquadSize} squad · {team.completedStations.length}/{totalStations} missions ·{' '}
-                      {team.completedAt ? `Done in ${formatElapsed(duration)}` : huntLive ? 'Hunting live' : 'Ready for 4 PM'}
+                      {team.completedAt ? `Done in ${formatElapsed(duration)}` : huntLive ? 'Hunting live' : `Ready for ${EVENT_INFO.huntLaunchLabel}`}
                     </div>
                   </div>
                 );
