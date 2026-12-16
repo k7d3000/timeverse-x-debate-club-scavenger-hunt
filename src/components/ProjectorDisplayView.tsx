@@ -203,7 +203,7 @@ export const ProjectorDisplayView: React.FC<ProjectorDisplayViewProps> = ({
                   </div>
                 </div>
 
-                <TimeVerseLogo width={340} animated />
+                <TimeVerseLogo width={340} animated whimsicalParticles />
 
                 <h1 className="font-display-slant" style={{ fontSize: 'clamp(2.2rem, 4.4vw, 3.6rem)', lineHeight: 1.05 }}>
                   SCAN TO ENTER THE{' '}

@@ -118,7 +118,7 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
         <span className="hero-ambient-star star-c" aria-hidden="true">✦</span>
         <span className="hero-ambient-star star-d" aria-hidden="true">✦</span>
 
-        <div className="lb-stage-header-row">
+        <div className={`lb-stage-header-row ${showSignupQr ? 'has-corner-qr' : ''}`}>
           <div className="lb-title-cluster">
             <DebateClubIcon size={projectorMode ? 54 : 44} />
             <div>
@@ -127,16 +127,27 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
               </div>
               <h2
                 className="font-display-slant"
-                style={{ fontSize: projectorMode ? 'clamp(2.2rem, 4.3vw, 3.5rem)' : 'clamp(1.75rem, 3.6vw, 2.65rem)', marginTop: 2 }}
+                style={{ fontSize: projectorMode ? 'clamp(2.1rem, 3.8vw, 3.2rem)' : 'clamp(1.65rem, 3.2vw, 2.45rem)', marginTop: 2 }}
               >
                 TIMEVERSE <span style={{ color: 'var(--present-color)' }}>LEADERBOARD</span>
               </h2>
             </div>
           </div>
 
-          <div className="lb-stage-logo-slot">
-            <TimeVerseLogo width={projectorMode ? 156 : 118} compact animated />
+          <div className={`lb-stage-logo-slot ${showSignupQr ? 'is-stage-centerpiece' : ''}`}>
+            <TimeVerseLogo
+              width={showSignupQr ? (projectorMode ? 248 : 204) : 118}
+              compact={!showSignupQr}
+              animated
+              whimsicalParticles={showSignupQr}
+            />
           </div>
+
+          {showSignupQr && (
+            <div className="lb-stage-qr-corner">
+              <SignupQrCard variant="corner" compact={!projectorMode} projectorMode={projectorMode} />
+            </div>
+          )}
         </div>
 
         {/* Live 4:00 PM Launch Countdown Banner */}
@@ -217,8 +228,8 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
         </div>
       </div>
 
-      {/* Main Layout: Full-width for participants; split with Sign-Up QR Code on Projector / Admin */}
-      <div className={showSignupQr ? 'lb-split-layout' : 'lb-single-layout'}>
+      {/* Main Layout: Full-width podium & standings table (QR lives cleanly in top-right corner) */}
+      <div className="lb-single-layout">
         <div className="tv-panel tv-panel-padded" style={{ minWidth: 0 }}>
           {/* Top-3 Podium */}
           {topThree.length > 0 && (
@@ -429,9 +440,6 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
             </table>
           </div>
         </div>
-
-        {/* Right Side: Scannable Sign-Up QR Code Card (Projector & Admin only) */}
-        {showSignupQr && <SignupQrCard compact={!projectorMode} />}
       </div>
     </div>
   );

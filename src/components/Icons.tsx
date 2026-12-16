@@ -10,27 +10,61 @@ interface TimeVerseLogoProps {
   width?: number;
   compact?: boolean;
   animated?: boolean;
+  whimsicalParticles?: boolean;
   className?: string;
 }
 
 /**
- * Faithful vector recreation of the official TIMEVERSE emblem (Posters 1, 4, 5):
+ * Faithful vector recreation of the official TIMEVERSE emblem (Posters 1, 4, 5 & Live LED Stage):
  * - Tapered comet-style intersecting white orbital swooshes + orbit planet dot
  * - Wide extended slanted hollow white "TIME" beside crisp white pixel-art hourglass
  * - Bold extended slanted pink -> coral -> gold gradient "VERSE"
  * - Curved 4-point starbursts (top-middle, big lower-right, medium lower-left)
- * - Optional smooth star twinkle, orbiting spark, and falling hourglass sand animations
+ * - Optional bright neon glow + whimsical orbiting comet streak & pearl-dot stardust trail
  */
 export const TimeVerseLogo: React.FC<TimeVerseLogoProps> = ({
   width = 220,
   compact = false,
   animated = false,
+  whimsicalParticles = false,
   className = '',
 }) => {
   const uid = useId().replace(/:/g, '');
   const gradId = `tvVerseGrad_${uid}`;
   const grainId = `tvVerseGrain_${uid}`;
   const glowId = `tvLogoGlow_${uid}`;
+  const neonBloomId = `tvNeonBloom_${uid}`;
+  const cometGradId = `tvCometGrad_${uid}`;
+  const pearlGlowId = `tvPearlGlow_${uid}`;
+  const leftOrbitPathId = `tvLeftOrbit_${uid}`;
+  const pearlOrbitPathId = `tvPearlOrbit_${uid}`;
+  const outerWispPathId = `tvOuterWisp_${uid}`;
+
+  // 10 graduated pearl beads forming the whimsical curved stardust trail
+  const pearlBeads = [
+    { r: 5.4, opacity: 1.0, delay: '0s', fill: '#ffffff' },
+    { r: 4.8, opacity: 0.96, delay: '-0.11s', fill: '#fff6d6' },
+    { r: 4.2, opacity: 0.92, delay: '-0.22s', fill: '#ffe7b3' },
+    { r: 3.7, opacity: 0.86, delay: '-0.33s', fill: '#ffd8e8' },
+    { r: 3.2, opacity: 0.78, delay: '-0.44s', fill: '#ffc0dd' },
+    { r: 2.7, opacity: 0.68, delay: '-0.55s', fill: '#ff96c8' },
+    { r: 2.2, opacity: 0.58, delay: '-0.66s', fill: '#f082c8' },
+    { r: 1.8, opacity: 0.46, delay: '-0.77s', fill: '#b88aff' },
+    { r: 1.4, opacity: 0.34, delay: '-0.88s', fill: '#889cff' },
+    { r: 1.0, opacity: 0.22, delay: '-0.99s', fill: '#5ce1e6' },
+  ];
+
+  // Trailing comet beads for the left glowing violet-pink whimsical streak
+  const cometBeads = [
+    { r: 5.2, opacity: 1.0, delay: '0s', fill: '#ffffff' },
+    { r: 4.5, opacity: 0.92, delay: '-0.08s', fill: '#ffe0f7' },
+    { r: 3.9, opacity: 0.82, delay: '-0.16s', fill: '#f398ff' },
+    { r: 3.3, opacity: 0.7, delay: '-0.24s', fill: '#c874ff' },
+    { r: 2.7, opacity: 0.56, delay: '-0.32s', fill: '#946bff' },
+    { r: 2.1, opacity: 0.42, delay: '-0.4s', fill: '#6c7dff' },
+    { r: 1.5, opacity: 0.28, delay: '-0.48s', fill: '#5ce1e6' },
+    { r: 1.0, opacity: 0.16, delay: '-0.56s', fill: '#5ce1e6' },
+  ];
 
   return (
     <svg
@@ -39,34 +73,90 @@ export const TimeVerseLogo: React.FC<TimeVerseLogoProps> = ({
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       aria-label="TIMEVERSE Logo"
-      className={`tv-logo-svg ${animated ? 'tv-logo-animated' : ''} ${className}`}
+      className={`tv-logo-svg ${animated ? 'tv-logo-animated' : ''} ${whimsicalParticles ? 'tv-logo-stage-glow' : ''} ${className}`}
       style={{ display: 'block', maxWidth: '100%', height: 'auto', flexShrink: 0, overflow: 'visible' }}
     >
       <defs>
         <linearGradient id={gradId} x1="18" y1="92" x2="236" y2="92" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#ff64a8" />
-          <stop offset="34%" stopColor="#ef899a" />
-          <stop offset="68%" stopColor="#f3b67a" />
-          <stop offset="100%" stopColor="#f5de5f" />
+          <stop offset="0%" stopColor="#ff3fa4" />
+          <stop offset="34%" stopColor="#ff749c" />
+          <stop offset="68%" stopColor="#f7aa62" />
+          <stop offset="100%" stopColor="#fae053" />
         </linearGradient>
 
         {/* Subtle retro halftone grain over VERSE matching Poster 5 */}
         <pattern id={grainId} width="4" height="4" patternUnits="userSpaceOnUse">
-          <circle cx="1.2" cy="1.2" r="0.65" fill="rgba(255,255,255,0.22)" />
+          <circle cx="1.2" cy="1.2" r="0.65" fill="rgba(255,255,255,0.24)" />
           <circle cx="3.2" cy="3.1" r="0.55" fill="rgba(24,14,42,0.16)" />
         </pattern>
 
-        <filter id={glowId} x="-25%" y="-25%" width="150%" height="150%">
-          <feGaussianBlur stdDeviation="2.6" result="blur" />
+        <linearGradient id={cometGradId} x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#ffffff" />
+          <stop offset="45%" stopColor="#ff74d4" />
+          <stop offset="100%" stopColor="#6c63ff" stopOpacity="0" />
+        </linearGradient>
+
+        <filter id={glowId} x="-30%" y="-30%" width="160%" height="160%">
+          <feGaussianBlur stdDeviation={whimsicalParticles ? '4.2' : '2.6'} result="blur" />
           <feMerge>
             <feMergeNode in="blur" />
             <feMergeNode in="SourceGraphic" />
           </feMerge>
         </filter>
+
+        {/* Bright live-stage pink/white neon bloom matching the GUtech LED screen */}
+        <filter id={neonBloomId} x="-40%" y="-40%" width="180%" height="180%">
+          <feGaussianBlur in="SourceAlpha" stdDeviation="4.8" result="alphaBlur" />
+          <feFlood floodColor="#ff4db8" floodOpacity="0.88" result="pinkColor" />
+          <feComposite in="pinkColor" in2="alphaBlur" operator="in" result="pinkGlow" />
+          <feGaussianBlur in="SourceGraphic" stdDeviation="1.8" result="softCore" />
+          <feMerge>
+            <feMergeNode in="pinkGlow" />
+            <feMergeNode in="softCore" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+
+        <filter id={pearlGlowId} x="-120%" y="-120%" width="340%" height="340%">
+          <feGaussianBlur stdDeviation="3.4" result="pBlur" />
+          <feMerge>
+            <feMergeNode in="pBlur" />
+            <feMergeNode in="pBlur" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+
+        {/* Orbit paths for whimsical animated glowing particles around the logo */}
+        <path
+          id={leftOrbitPathId}
+          d="M 16 82 C 2 118, 44 156, 128 164 C 216 172, 294 134, 306 90 C 316 52, 266 16, 178 14 C 92 12, 30 46, 16 82 Z"
+        />
+        <path
+          id={pearlOrbitPathId}
+          d="M 64 128 C 102 152, 162 162, 224 146 C 282 130, 310 86, 290 54 C 268 22, 198 14, 122 30 C 56 44, 24 102, 64 128 Z"
+        />
+        <path
+          id={outerWispPathId}
+          d="M 294 56 C 270 18, 176 4, 92 22 C 22 38, -2 88, 34 130 C 70 172, 184 182, 256 154 C 314 132, 318 92, 294 56 Z"
+        />
       </defs>
 
-      {/* Ambient animated halo stars around hero logo */}
-      {animated && !compact && (
+      {/* Ambient radial stage halo behind the glowing logo */}
+      {whimsicalParticles && (
+        <ellipse
+          cx="162"
+          cy="92"
+          rx="148"
+          ry="80"
+          fill="rgba(168, 56, 225, 0.24)"
+          className="tv-logo-aura-pulse"
+          style={{ filter: 'blur(22px)' }}
+          aria-hidden="true"
+        />
+      )}
+
+      {/* Ambient animated halo stars around hero/stage logo */}
+      {animated && (!compact || whimsicalParticles) && (
         <g className="tv-logo-halo-stars" aria-hidden="true">
           <path
             className="tv-star-twinkle tv-star-delay-1"
@@ -88,17 +178,114 @@ export const TimeVerseLogo: React.FC<TimeVerseLogoProps> = ({
             d="M120 10 L121.4 14.6 L126 16 L121.4 17.4 L120 22 L118.6 17.4 L114 16 L118.6 14.6 Z"
             fill="#ff7eb6"
           />
+          {whimsicalParticles && (
+            <>
+              <path
+                className="tv-star-twinkle tv-star-delay-2"
+                d="M14 58 L16.2 64.5 L23 66.5 L16.2 68.5 L14 75 L11.8 68.5 L5 66.5 L11.8 64.5 Z"
+                fill="#ff74d4"
+              />
+              <path
+                className="tv-star-twinkle tv-star-delay-4"
+                d="M254 34 L255.6 39.2 L261 40.8 L255.6 42.4 L254 47.6 L252.4 42.4 L247 40.8 L252.4 39.2 Z"
+                fill="#ffe066"
+              />
+            </>
+          )}
         </g>
       )}
 
-      {/* BACK LAYER: Tapered Swoosh 1 (top-left bold arc -> bottom-right bold arc) */}
-      <g className={animated ? 'tv-orbit-pulse' : ''}>
+      {/* WHIMSICAL GLOWING ORBITING PARTICLES (Matching circled LED screen comets & pearl trails!) */}
+      {whimsicalParticles && (
+        <g aria-hidden="true" className="tv-whimsical-particles-layer">
+          {/* Subtle glowing dotted orbital track */}
+          <ellipse
+            cx="158"
+            cy="92"
+            rx="144"
+            ry="74"
+            transform="rotate(-9 158 92)"
+            stroke="rgba(255, 160, 224, 0.28)"
+            strokeWidth="1.2"
+            strokeDasharray="2 7"
+            className="tv-logo-dotted-orbit"
+          />
+
+          {/* Circled Particle 1: Luminous Violet-Pink Comet Streak gliding whimsically around the logo */}
+          <g filter={`url(#${pearlGlowId})`}>
+            {cometBeads.map((bead, idx) => (
+              <circle
+                key={`comet-${idx}`}
+                r={bead.r}
+                fill={bead.fill}
+                opacity={bead.opacity}
+              >
+                <animateMotion
+                  dur="6.8s"
+                  repeatCount="indefinite"
+                  begin={bead.delay}
+                  calcMode="spline"
+                  keyTimes="0;0.5;1"
+                  keySplines="0.42 0 0.58 1;0.42 0 0.58 1"
+                >
+                  <mpath href={`#${leftOrbitPathId}`} />
+                </animateMotion>
+              </circle>
+            ))}
+          </g>
+
+          {/* Circled Particle 2: Whimsical Glowing Pearl-Dot Stardust Trail curving around the logo */}
+          <g filter={`url(#${pearlGlowId})`}>
+            {pearlBeads.map((bead, idx) => (
+              <circle
+                key={`pearl-${idx}`}
+                r={bead.r}
+                fill={bead.fill}
+                opacity={bead.opacity}
+              >
+                <animateMotion
+                  dur="8.4s"
+                  repeatCount="indefinite"
+                  begin={bead.delay}
+                >
+                  <mpath href={`#${pearlOrbitPathId}`} />
+                </animateMotion>
+              </circle>
+            ))}
+          </g>
+
+          {/* Extra whimsical reverse-orbiting cyan/gold firefly wisps */}
+          <g filter={`url(#${pearlGlowId})`}>
+            <circle r="3.4" fill="#5ce1e6" opacity="0.95">
+              <animateMotion dur="10.5s" repeatCount="indefinite" begin="-2.2s" keyPoints="1;0" keyTimes="0;1" calcMode="linear">
+                <mpath href={`#${outerWispPathId}`} />
+              </animateMotion>
+            </circle>
+            <circle r="2.2" fill="#a8f6ff" opacity="0.65">
+              <animateMotion dur="10.5s" repeatCount="indefinite" begin="-2.36s" keyPoints="1;0" keyTimes="0;1" calcMode="linear">
+                <mpath href={`#${outerWispPathId}`} />
+              </animateMotion>
+            </circle>
+            <circle r="3.0" fill="#ffe27a" opacity="0.92">
+              <animateMotion dur="9.2s" repeatCount="indefinite" begin="-5.1s">
+                <mpath href={`#${outerWispPathId}`} />
+              </animateMotion>
+            </circle>
+          </g>
+        </g>
+      )}
+
+      {/* BACK LAYER: Tapered Swoosh 1 & 2 with Neon Pink-White Glow */}
+      <g
+        className={animated ? 'tv-orbit-pulse' : ''}
+        filter={whimsicalParticles ? `url(#${neonBloomId})` : undefined}
+      >
         <path
           d="M126 42 C82 14, 52 10, 48 22 C44 36, 74 72, 134 114 C194 156, 240 168, 250 156 C258 145, 232 108, 178 70"
           stroke="#FFFFFF"
           strokeWidth="2.1"
           strokeLinecap="round"
-          opacity="0.92"
+          opacity="0.95"
         />
         {/* Thick tapered outer comet arcs on Swoosh 1 */}
         <path
@@ -116,7 +303,7 @@ export const TimeVerseLogo: React.FC<TimeVerseLogoProps> = ({
           stroke="#FFFFFF"
           strokeWidth="2.1"
           strokeLinecap="round"
-          opacity="0.92"
+          opacity="0.95"
         />
         {/* Thick tapered outer comet arcs on Swoosh 2 */}
         <path
@@ -129,11 +316,11 @@ export const TimeVerseLogo: React.FC<TimeVerseLogoProps> = ({
         />
 
         {/* Orbit planet dot right next to E (Poster 5 detail) */}
-        <circle cx="239" cy="84" r="3.4" fill="#FFFFFF" />
+        <circle cx="239" cy="84" r="3.6" fill="#FFFFFF" />
       </g>
 
-      {/* PIXEL HOURGLASS (Crisp white pixel-art right above E, matching Posters 1, 4, 5) */}
-      <g transform="translate(194, 15)">
+      {/* PIXEL HOURGLASS (Crisp white pixel-art right above E, with neon stage glow) */}
+      <g transform="translate(194, 15)" filter={whimsicalParticles ? `url(#${neonBloomId})` : undefined}>
         {/* Top & bottom caps */}
         <rect x="0" y="0" width="38" height="4.5" fill="#FFFFFF" />
         <rect x="0" y="51.5" width="38" height="4.5" fill="#FFFFFF" />
@@ -167,7 +354,10 @@ export const TimeVerseLogo: React.FC<TimeVerseLogoProps> = ({
       </g>
 
       {/* "TIME" — Wide extended heavily slanted hollow outlined display letters */}
-      <g transform="translate(36, 72) skewX(-16) scale(1.26, 0.92)">
+      <g
+        transform="translate(36, 72) skewX(-16) scale(1.26, 0.92)"
+        filter={whimsicalParticles ? `url(#${neonBloomId})` : undefined}
+      >
         <text
           x="0"
           y="0"
@@ -210,27 +400,29 @@ export const TimeVerseLogo: React.FC<TimeVerseLogoProps> = ({
         </text>
       </g>
 
-      {/* ICONIC CURVED 4-POINT STARBURSTS (always visible so navbar & hero match Poster 5!) */}
-      {/* Top star resting on TIME */}
-      <path
-        className={animated ? 'tv-star-twinkle tv-star-delay-2' : ''}
-        d="M125 27 Q126.5 41 140 42.5 Q126.5 44 125 58 Q123.5 44 110 42.5 Q123.5 41 125 27 Z"
-        fill="#FFFFFF"
-      />
+      {/* ICONIC CURVED 4-POINT STARBURSTS with bright pink-white neon bloom */}
+      <g filter={whimsicalParticles ? `url(#${neonBloomId})` : undefined}>
+        {/* Top star resting on TIME */}
+        <path
+          className={animated ? 'tv-star-twinkle tv-star-delay-2' : ''}
+          d="M125 27 Q126.5 41 140 42.5 Q126.5 44 125 58 Q123.5 44 110 42.5 Q123.5 41 125 27 Z"
+          fill="#FFFFFF"
+        />
 
-      {/* Big curved 4-point starburst below VERSE */}
-      <path
-        className={animated ? 'tv-star-twinkle tv-star-big' : ''}
-        d="M174 102 Q177.5 129 205 132.5 Q177.5 136 174 164 Q170.5 136 143 132.5 Q170.5 129 174 102 Z"
-        fill="#FFFFFF"
-      />
+        {/* Big curved 4-point starburst below VERSE */}
+        <path
+          className={animated ? 'tv-star-twinkle tv-star-big' : ''}
+          d="M174 102 Q177.5 129 205 132.5 Q177.5 136 174 164 Q170.5 136 143 132.5 Q170.5 129 174 102 Z"
+          fill="#FFFFFF"
+        />
 
-      {/* Medium curved 4-point starburst to bottom-left of big star */}
-      <path
-        className={animated ? 'tv-star-twinkle tv-star-delay-1' : ''}
-        d="M144 134 Q146 147 159 149 Q146 151 144 164 Q142 151 129 149 Q142 147 144 134 Z"
-        fill="#FFFFFF"
-      />
+        {/* Medium curved 4-point starburst to bottom-left of big star */}
+        <path
+          className={animated ? 'tv-star-twinkle tv-star-delay-1' : ''}
+          d="M144 134 Q146 147 159 149 Q146 151 144 164 Q142 151 129 149 Q142 147 144 134 Z"
+          fill="#FFFFFF"
+        />
+      </g>
     </svg>
   );
 };

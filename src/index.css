@@ -3128,6 +3128,13 @@ a {
   gap: 18px;
 }
 
+.lb-stage-header-row.has-corner-qr {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 20px;
+}
+
 .lb-title-cluster {
   display: flex;
   align-items: center;
@@ -3139,6 +3146,60 @@ a {
   flex-shrink: 0;
   display: flex;
   align-items: center;
+  justify-content: center;
+}
+
+.lb-stage-logo-slot.is-stage-centerpiece {
+  position: relative;
+  padding: 6px 14px;
+}
+
+.lb-stage-qr-corner {
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  align-self: flex-start;
+}
+
+/* Bright LED-stage glow & whimsical particle aura on TimeVerseLogo */
+.tv-logo-stage-glow {
+  filter:
+    drop-shadow(0 0 10px rgba(255, 78, 184, 0.58))
+    drop-shadow(0 0 26px rgba(154, 72, 255, 0.42))
+    drop-shadow(0 0 42px rgba(245, 197, 99, 0.22));
+}
+
+.tv-logo-aura-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: tvStageAuraPulse 4.6s ease-in-out infinite;
+}
+
+.tv-logo-dotted-orbit {
+  animation: tvDottedOrbitCW10 10s linear infinite;
+}
+
+@keyframes tvStageAuraPulse {
+  0%, 100% {
+    opacity: 0.72;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+@media (max-width: 900px) {
+  .lb-stage-header-row.has-corner-qr {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto;
+  }
+  .lb-stage-header-row.has-corner-qr .lb-stage-logo-slot {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-content: center;
+  }
 }
 
 .lb-live-strip {
@@ -3497,6 +3558,174 @@ a {
 .qr-signup-card.compact .qr-code-img {
   width: 176px;
   height: 176px;
+}
+
+.qr-clickable {
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.qr-clickable:hover {
+  transform: translateY(-2px);
+  border-color: rgba(255, 126, 182, 0.72);
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.56), 0 0 42px rgba(255, 126, 182, 0.26);
+}
+
+/* Dedicated Compact Top-Right Corner QR Dock */
+.qr-corner-dock {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 10px 9px;
+  border-radius: 16px;
+  background:
+    radial-gradient(ellipse 90% 65% at 50% 0%, rgba(92, 225, 230, 0.22), transparent 70%),
+    linear-gradient(165deg, rgba(26, 22, 58, 0.94) 0%, rgba(12, 10, 30, 0.96) 100%);
+  border: 1.5px solid rgba(92, 225, 230, 0.48);
+  box-shadow:
+    0 12px 32px rgba(0, 0, 0, 0.48),
+    0 0 24px rgba(92, 225, 230, 0.18),
+    0 0 18px rgba(255, 126, 182, 0.12);
+  color: #ffffff;
+  cursor: pointer;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.qr-corner-dock:hover {
+  transform: translateY(-2px) scale(1.03);
+  border-color: rgba(255, 126, 182, 0.85);
+  box-shadow:
+    0 16px 38px rgba(0, 0, 0, 0.55),
+    0 0 32px rgba(255, 126, 182, 0.34),
+    0 0 24px rgba(92, 225, 230, 0.24);
+}
+
+.qr-corner-plate {
+  padding: 6px;
+  border-radius: 11px;
+  background: #ffffff;
+  box-shadow: 0 0 18px rgba(255, 126, 182, 0.3);
+}
+
+.qr-corner-img {
+  width: 96px;
+  height: 96px;
+  display: block;
+  border-radius: 5px;
+}
+
+.qr-corner-dock.is-projector .qr-corner-img {
+  width: 120px;
+  height: 120px;
+}
+
+.qr-corner-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  text-align: center;
+}
+
+.qr-corner-kicker {
+  font-size: 0.5rem;
+  color: var(--future-color);
+  letter-spacing: 0.12em;
+}
+
+.qr-corner-hint {
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  color: var(--past-cream);
+  opacity: 0.82;
+}
+
+/* Click-to-Enlarge Fullscreen QR Lightbox Modal */
+.qr-lightbox-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(6, 5, 18, 0.86);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  animation: qrFadeIn 0.2s ease-out;
+}
+
+.qr-lightbox-modal {
+  position: relative;
+  width: min(580px, 94vw);
+  max-height: 94vh;
+  overflow-y: auto;
+  padding: 28px 28px 24px;
+  border-radius: 26px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  background:
+    radial-gradient(ellipse 75% 55% at 50% 0%, rgba(255, 126, 182, 0.22), transparent 65%),
+    radial-gradient(ellipse 75% 55% at 50% 100%, rgba(92, 225, 230, 0.2), transparent 65%),
+    linear-gradient(165deg, #18133a 0%, #0a081b 100%);
+  border: 2px solid rgba(92, 225, 230, 0.52);
+  box-shadow:
+    0 32px 90px rgba(0, 0, 0, 0.78),
+    0 0 65px rgba(255, 126, 182, 0.24),
+    0 0 45px rgba(92, 225, 230, 0.22);
+  animation: qrZoomIn 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.qr-lightbox-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(11, 10, 28, 0.75);
+  color: #ffffff;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+
+.qr-lightbox-close:hover {
+  background: rgba(255, 126, 182, 0.25);
+  border-color: rgba(255, 126, 182, 0.75);
+}
+
+.qr-lightbox-plate {
+  padding: 16px;
+  border-radius: 22px;
+  background: #ffffff;
+  box-shadow:
+    0 0 55px rgba(255, 126, 182, 0.36),
+    0 0 32px rgba(92, 225, 230, 0.32),
+    0 18px 40px rgba(0, 0, 0, 0.55);
+}
+
+.qr-lightbox-img {
+  width: min(380px, 72vw);
+  height: min(380px, 72vw);
+  display: block;
+  border-radius: 10px;
+}
+
+@keyframes qrFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes qrZoomIn {
+  from { opacity: 0; transform: scale(0.9); }
+  to { opacity: 1; transform: scale(1); }
 }
 
 /* Fullscreen / 2nd-Screen Projector Mode */
