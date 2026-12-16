@@ -37,6 +37,7 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
   const [search, setSearch] = useState('');
   const [onlyFinished, setOnlyFinished] = useState(false);
   const [nowMs, setNowMs] = useState(Date.now());
+  const [challengerPage, setChallengerPage] = useState(0);
 
   useEffect(() => {
     const t = window.setInterval(() => setNowMs(Date.now()), 1000);
@@ -62,17 +63,43 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
     });
   }, [teams, search, onlyFinished]);
 
-  const topThree = teams.slice(0, 3);
   const totalStations = stations.length;
   const finisherCount = teams.filter((t) => t.completedAt !== null).length;
   const totalPlayers = teams.reduce((sum, t) => sum + Math.max(1, t.members?.length || 1), 0);
+
+  // Stepped Olympic Podium order: 2nd (Left), 1st (Center / Tallest), 3rd (Right)
+  const podiumSlots = [
+    { rank: 2 as const, team: teams[1] ?? null },
+    { rank: 1 as const, team: teams[0] ?? null },
+    { rank: 3 as const, team: teams[2] ?? null },
+  ];
+
+  // Remaining squads (#4+) for projector/unscrollable view, or filtered list when searching
+  const isFiltering = Boolean(search.trim()) || onlyFinished;
+  const challengerSource = isFiltering ? filtered : teams.slice(3);
+  const pageSize = projectorMode ? 6 : 6;
+  const totalPages = Math.max(1, Math.ceil(challengerSource.length / pageSize));
+  const safePage = challengerPage % totalPages;
+  const visibleChallengers = challengerSource.slice(safePage * pageSize, safePage * pageSize + pageSize);
+
+  // Auto-cycle challenger pages smoothly on the unscrollable projector screen
+  useEffect(() => {
+    if (!projectorMode || totalPages <= 1) return;
+    const id = window.setInterval(() => {
+      setChallengerPage((p) => (p + 1) % totalPages);
+    }, 6000);
+    return () => window.clearInterval(id);
+  }, [projectorMode, totalPages]);
+
+  useEffect(() => {
+    setChallengerPage(0);
+  }, [search, onlyFinished, teams.length]);
 
   return (
     <div className={`lb-shell ${projectorMode ? 'lb-projector-active' : ''}`}>
       {/* Animated Cosmic Leaderboard Stage with Rotating Dotted Rings */}
       <div className="lb-cosmic-stage">
         <svg className="lb-rings-svg" viewBox="0 0 900 260" fill="none" aria-hidden="true">
-          {/* Outer Cyan Dotted Ring (Clockwise) */}
           <ellipse
             cx="450"
             cy="130"
@@ -85,7 +112,6 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
             strokeLinecap="round"
             className="lb-ring-cw-slow"
           />
-          {/* Mid Pink Dotted Ring (Counter-Clockwise) */}
           <ellipse
             cx="450"
             cy="130"
@@ -98,7 +124,6 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
             strokeLinecap="round"
             className="lb-ring-ccw"
           />
-          {/* Inner Gold Dotted Ring (Clockwise) */}
           <ellipse
             cx="450"
             cy="130"
@@ -120,14 +145,14 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
 
         <div className={`lb-stage-header-row ${showSignupQr ? 'has-corner-qr' : ''}`}>
           <div className="lb-title-cluster">
-            <DebateClubIcon size={projectorMode ? 54 : 44} />
+            <DebateClubIcon size={projectorMode ? 48 : 42} />
             <div>
-              <div className="font-pixel" style={{ fontSize: '0.64rem', color: 'var(--future-color)' }}>
+              <div className="font-pixel" style={{ fontSize: '0.6rem', color: 'var(--future-color)' }}>
                 LIVE ARENA STANDINGS · {EVENT_INFO.venue.toUpperCase()}
               </div>
               <h2
                 className="font-display-slant"
-                style={{ fontSize: projectorMode ? 'clamp(2.1rem, 3.8vw, 3.2rem)' : 'clamp(1.65rem, 3.2vw, 2.45rem)', marginTop: 2 }}
+                style={{ fontSize: projectorMode ? 'clamp(1.85rem, 3.2vw, 2.75rem)' : 'clamp(1.6rem, 3vw, 2.35rem)', marginTop: 2 }}
               >
                 TIMEVERSE <span style={{ color: 'var(--present-color)' }}>LEADERBOARD</span>
               </h2>
@@ -136,7 +161,7 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
 
           <div className={`lb-stage-logo-slot ${showSignupQr ? 'is-stage-centerpiece' : ''}`}>
             <TimeVerseLogo
-              width={showSignupQr ? (projectorMode ? 248 : 204) : 118}
+              width={showSignupQr ? (projectorMode ? 225 : 196) : 118}
               compact={!showSignupQr}
               animated
               whimsicalParticles={showSignupQr}
@@ -150,7 +175,7 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
           )}
         </div>
 
-        {/* Live 4:00 PM Launch Countdown Banner */}
+        {/* Live Launch Countdown Banner */}
         {!huntLive && (
           <div className="lb-launch-countdown-bar" id="lb-launch-countdown-bar" aria-live="polite">
             <div className="lb-launch-countdown-left">
@@ -158,19 +183,19 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
                 <span className="sync-dot" />
                 {registrationOpen ? 'REGISTRATION OPEN NOW' : 'REGISTRATION CLOSED'}
               </span>
-              <span style={{ fontSize: projectorMode ? '0.95rem' : '0.84rem', color: 'var(--text-secondary)' }}>
+              <span style={{ fontSize: projectorMode ? '0.9rem' : '0.82rem', color: 'var(--text-secondary)' }}>
                 Form your squad (1–4 players) — hunt puzzles unlock at{' '}
                 <strong style={{ color: '#ffffff' }}>{EVENT_INFO.huntLaunchLabel}</strong>!
               </span>
             </div>
 
             <div className="lb-launch-clock-wrap">
-              <span className="font-pixel" style={{ fontSize: '0.54rem', color: 'var(--past-color)', letterSpacing: '0.12em' }}>
+              <span className="font-pixel" style={{ fontSize: '0.52rem', color: 'var(--past-color)', letterSpacing: '0.12em' }}>
                 HUNT STARTS IN
               </span>
               <span
                 className="lb-launch-clock-digits font-mono"
-                style={{ fontSize: projectorMode ? '2.1rem' : '1.45rem' }}
+                style={{ fontSize: projectorMode ? '1.85rem' : '1.4rem' }}
               >
                 {huntLaunchMode === 'locked' ? 'STANDBY' : formatCountdownHMS(msUntilLaunch)}
               </span>
@@ -228,216 +253,205 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
         </div>
       </div>
 
-      {/* Main Layout: Full-width podium & standings table (QR lives cleanly in top-right corner) */}
-      <div className="lb-single-layout">
-        <div className="tv-panel tv-panel-padded" style={{ minWidth: 0 }}>
-          {/* Top-3 Podium */}
-          {topThree.length > 0 && (
-            <div className="podium-grid">
-              {topThree.map((team, index) => {
-                const rank = index + 1;
-                const rankColor =
-                  rank === 1 ? 'var(--past-color)' : rank === 2 ? 'var(--present-color)' : 'var(--future-color)';
-                const effectiveStart = huntLaunchMode === 'auto' ? Math.max(team.startedAt, launchTs) : team.startedAt;
-                const duration = !huntLive ? 0 : Math.max(0, (team.completedAt ?? nowMs) - effectiveStart);
-                const memberCount = Math.max(1, team.members?.length || 1);
-                return (
-                  <div key={team.id} className={`podium-card rank-${rank}`}>
-                    <div className="font-pixel" style={{ fontSize: '0.66rem', color: rankColor, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                      <TrophySparkIcon size={16} />
-                      RANK #{rank}
+      {/* Main Arena Body: Stepped 2nd — 1st — 3rd Podium + Compact Unscrollable Challengers Grid */}
+      <div className={`lb-arena-body ${projectorMode ? 'is-projector-fit' : ''}`}>
+        <div className="tv-panel lb-board-panel">
+          {/* OLYMPIC STEPPED PODIUM (2nd Left · 1st Center Tallest · 3rd Right) */}
+          <section className="podium-stage" aria-label="Top 3 Squads Podium">
+            {podiumSlots.map(({ rank, team }) => {
+              const rankColor =
+                rank === 1 ? 'var(--past-color)' : rank === 2 ? 'var(--present-color)' : 'var(--future-color)';
+              const medalLabel = rank === 1 ? '1ST PLACE' : rank === 2 ? '2ND PLACE' : '3RD PLACE';
+              const effectiveStart =
+                team && huntLaunchMode === 'auto'
+                  ? Math.max(team.startedAt, launchTs)
+                  : team?.startedAt ?? nowMs;
+              const duration = !team || !huntLive ? 0 : Math.max(0, (team.completedAt ?? nowMs) - effectiveStart);
+              const memberCount = team ? Math.max(1, team.members?.length || 1) : 0;
+
+              return (
+                <div key={rank} className={`podium-slot rank-${rank} ${team ? '' : 'is-empty'}`}>
+                  <div className={`podium-card rank-${rank}`}>
+                    <div
+                      className="font-pixel"
+                      style={{
+                        fontSize: rank === 1 ? '0.66rem' : '0.58rem',
+                        color: rankColor,
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 6,
+                      }}
+                    >
+                      <TrophySparkIcon size={rank === 1 ? 18 : 14} />
+                      {medalLabel}
                     </div>
-                    <div className="hud-avatar" style={{ marginTop: 4, borderColor: rankColor, color: rankColor }}>
-                      <SquadEmblemIcon emblem={team.emblem} size={24} />
-                    </div>
-                    <div style={{ fontWeight: 700, fontSize: '1.08rem' }}>
-                      {team.name}
-                      {team.id === activeTeamId && (
-                        <span style={{ marginLeft: 6, fontSize: '0.72rem', color: 'var(--present-color)' }}>(YOU)</span>
-                      )}
-                    </div>
-                    <div className="font-mono" style={{ fontSize: '1.3rem', fontWeight: 700, color: rankColor }}>
-                      {team.score} PTS
-                    </div>
-                    <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
-                      {memberCount}/{EVENT_INFO.maxSquadSize} squad · {team.completedStations.length}/{totalStations} missions ·{' '}
-                      {team.completedAt ? `Done in ${formatElapsed(duration)}` : huntLive ? 'Hunting live' : `Ready for ${EVENT_INFO.huntLaunchLabel}`}
-                    </div>
+
+                    {team ? (
+                      <>
+                        <div
+                          className="hud-avatar podium-avatar"
+                          style={{ borderColor: rankColor, color: rankColor }}
+                        >
+                          <SquadEmblemIcon emblem={team.emblem} size={rank === 1 ? 26 : 21} />
+                        </div>
+                        <div className="podium-team-name">
+                          <span>{team.name}</span>
+                          {team.id === activeTeamId && (
+                            <span style={{ marginLeft: 6, fontSize: '0.68rem', color: 'var(--present-color)' }}>
+                              (YOU)
+                            </span>
+                          )}
+                        </div>
+                        <div className="font-mono podium-score" style={{ color: rankColor }}>
+                          {team.score} PTS
+                        </div>
+                        <div className="podium-meta">
+                          {memberCount}/{EVENT_INFO.maxSquadSize} squad · {team.completedStations.length}/{totalStations} missions ·{' '}
+                          {team.completedAt
+                            ? `Done in ${formatElapsed(duration)}`
+                            : huntLive
+                              ? 'Live'
+                              : `Ready for ${EVENT_INFO.huntLaunchLabel}`}
+                        </div>
+                      </>
+                    ) : (
+                      <div className="podium-open-placeholder">
+                        <span className="font-mono" style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
+                          Awaiting Squad
+                        </span>
+                        <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', opacity: 0.72 }}>
+                          {showSignupQr ? 'Scan QR to claim spot' : 'Register to climb'}
+                        </span>
+                      </div>
+                    )}
                   </div>
-                );
-              })}
+
+                  {/* Stepped Pedestal Block */}
+                  <div className={`podium-pedestal rank-${rank}`} aria-hidden="true">
+                    <span className="podium-pedestal-num font-display-slant">{rank}</span>
+                  </div>
+                </div>
+              );
+            })}
+          </section>
+
+          {/* Filter Bar (Non-Projector Only) */}
+          {!projectorMode && teams.length > 0 && (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', justifyContent: 'space-between', marginTop: 14 }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+                <input
+                  id="leaderboard-search"
+                  type="search"
+                  className="tv-input"
+                  style={{ maxWidth: 260, padding: '8px 12px', fontSize: '0.84rem' }}
+                  placeholder="Search squad, player, or code..."
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                />
+                <button
+                  type="button"
+                  className={`tv-btn tv-btn-sm ${onlyFinished ? 'tv-btn-present' : 'tv-btn-ghost'}`}
+                  onClick={() => setOnlyFinished((v) => !v)}
+                >
+                  {onlyFinished ? 'Finishers Only ✓' : 'Finishers Only'}
+                </button>
+              </div>
+              {totalPages > 1 && (
+                <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                  <button
+                    type="button"
+                    className="lb-side-util-btn"
+                    onClick={() => setChallengerPage((p) => (p - 1 + totalPages) % totalPages)}
+                  >
+                    ← Prev
+                  </button>
+                  <span className="font-mono" style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>
+                    {safePage + 1}/{totalPages}
+                  </span>
+                  <button
+                    type="button"
+                    className="lb-side-util-btn"
+                    onClick={() => setChallengerPage((p) => (p + 1) % totalPages)}
+                  >
+                    Next →
+                  </button>
+                </div>
+              )}
             </div>
           )}
 
-          {/* Filter Bar (hidden in clean projector view when no search is needed) */}
-          {!projectorMode && (
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginBottom: 16 }}>
-              <input
-                id="leaderboard-search"
-                type="search"
-                className="tv-input"
-                style={{ maxWidth: 320 }}
-                placeholder="Search squad, player, or code..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-              <button
-                type="button"
-                className={`tv-btn tv-btn-sm ${onlyFinished ? 'tv-btn-present' : 'tv-btn-ghost'}`}
-                onClick={() => setOnlyFinished((v) => !v)}
-              >
-                {onlyFinished ? 'Showing Finishers Only ✓' : 'Filter: Finishers Only'}
-              </button>
+          {/* Compact Challengers Standings Grid (#4+ or filtered matches) — fits cleanly without page scroll! */}
+          <div className="lb-challengers-section">
+            <div className="lb-challengers-header">
+              <span className="font-pixel" style={{ fontSize: '0.56rem', color: 'var(--text-secondary)', letterSpacing: '0.12em' }}>
+                {isFiltering
+                  ? `MATCHING SQUADS (${challengerSource.length})`
+                  : teams.length > 3
+                    ? `CHALLENGERS · RANKS #4–#${teams.length}`
+                    : 'LIVE ARENA ROSTER'}
+              </span>
+              {totalPages > 1 && (
+                <span className="font-mono" style={{ fontSize: '0.72rem', color: 'var(--future-color)' }}>
+                  PAGE {safePage + 1} / {totalPages}
+                </span>
+              )}
             </div>
-          )}
 
-          {/* Full Standings Table with Live Progress Bars */}
-          <div className="tv-table-wrap">
-            <table className="tv-table">
-              <thead>
-                <tr>
-                  <th>#</th>
-                  <th>SQUAD</th>
-                  <th>PROGRESS</th>
-                  <th>SCORE</th>
-                  <th>TIME</th>
-                  <th>STATUS</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filtered.map((team) => {
+            {visibleChallengers.length > 0 ? (
+              <div className="lb-challengers-grid">
+                {visibleChallengers.map((team) => {
                   const rank = teams.findIndex((t) => t.id === team.id) + 1;
                   const effectiveStart = huntLaunchMode === 'auto' ? Math.max(team.startedAt, launchTs) : team.startedAt;
                   const duration = !huntLive ? 0 : Math.max(0, (team.completedAt ?? nowMs) - effectiveStart);
                   const memberCount = Math.max(1, team.members?.length || 1);
                   const pct = totalStations > 0 ? Math.round((team.completedStations.length / totalStations) * 100) : 0;
-                  const pastSolved = stations
-                    .filter((s) => s.era === 'past')
-                    .every((s) => team.completedStations.includes(s.id));
-                  const presentSolved = stations
-                    .filter((s) => s.era === 'present')
-                    .every((s) => team.completedStations.includes(s.id));
-                  const futureSolved = stations
-                    .filter((s) => s.era === 'future')
-                    .every((s) => team.completedStations.includes(s.id));
 
                   return (
-                    <tr key={team.id} className={team.id === activeTeamId ? 'is-you' : ''}>
-                      <td className="font-mono" style={{ fontWeight: 700, color: rank <= 3 ? 'var(--past-color)' : 'var(--text-secondary)' }}>
-                        #{rank}
-                      </td>
-                      <td>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                          <span style={{ color: 'var(--present-bright)' }}>
-                            <SquadEmblemIcon emblem={team.emblem} size={20} />
+                    <div
+                      key={team.id}
+                      className={`lb-challenger-row ${team.id === activeTeamId ? 'is-you' : ''}`}
+                    >
+                      <span className="lb-ch-rank font-mono">#{rank}</span>
+                      <span className="lb-ch-icon">
+                        <SquadEmblemIcon emblem={team.emblem} size={18} />
+                      </span>
+                      <div className="lb-ch-info">
+                        <div className="lb-ch-name">
+                          <span>{team.name}</span>
+                          <span className="squad-size-badge font-mono">
+                            {memberCount}/{EVENT_INFO.maxSquadSize}
                           </span>
-                          <div>
-                            <div style={{ fontWeight: 700, display: 'flex', alignItems: 'center', gap: 7, flexWrap: 'wrap' }}>
-                              <span>{team.name}</span>
-                              <span className="squad-size-badge font-mono">
-                                {memberCount}/{EVENT_INFO.maxSquadSize}
-                              </span>
-                              {team.id === activeTeamId && (
-                                <span
-                                  className="font-pixel"
-                                  style={{ fontSize: '0.54rem', color: 'var(--present-color)' }}
-                                >
-                                  YOU
-                                </span>
-                              )}
-                            </div>
-                            {(team.members?.length > 0 || team.memberTag) && (
-                              <div className="font-mono" style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
-                                {team.members?.length > 0 ? team.members.join(' · ') : team.memberTag}
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      </td>
-                      <td>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: 5, minWidth: 110 }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-                            <span
-                              title="Past Era"
-                              style={{
-                                width: 10,
-                                height: 10,
-                                borderRadius: 3,
-                                background: pastSolved ? 'var(--past-color)' : 'rgba(255,255,255,0.1)',
-                                boxShadow: pastSolved ? '0 0 8px var(--past-color)' : 'none',
-                              }}
-                            />
-                            <span
-                              title="Present Era"
-                              style={{
-                                width: 10,
-                                height: 10,
-                                borderRadius: 3,
-                                background: presentSolved ? 'var(--present-color)' : 'rgba(255,255,255,0.1)',
-                                boxShadow: presentSolved ? '0 0 8px var(--present-color)' : 'none',
-                              }}
-                            />
-                            <span
-                              title="Future Era"
-                              style={{
-                                width: 10,
-                                height: 10,
-                                borderRadius: 3,
-                                background: futureSolved ? 'var(--future-color)' : 'rgba(255,255,255,0.1)',
-                                boxShadow: futureSolved ? '0 0 8px var(--future-color)' : 'none',
-                              }}
-                            />
-                            <span className="font-mono" style={{ fontSize: '0.74rem', color: 'var(--text-secondary)', marginLeft: 4 }}>
-                              {team.completedStations.length}/{totalStations}
+                          {team.id === activeTeamId && (
+                            <span className="font-pixel" style={{ fontSize: '0.5rem', color: 'var(--present-color)' }}>
+                              YOU
                             </span>
-                          </div>
-                          <div className="lb-progress-track">
-                            <div className="lb-progress-fill" style={{ width: `${pct}%` }} />
-                          </div>
+                          )}
                         </div>
-                      </td>
-                      <td className="font-mono" style={{ fontWeight: 700, fontSize: '1rem', color: 'var(--past-color)' }}>
-                        {team.score}
-                      </td>
-                      <td className="font-mono" style={{ color: 'var(--text-secondary)' }}>
-                        {formatElapsed(duration)}
-                      </td>
-                      <td>
-                        {team.completedAt ? (
-                          <span
-                            className="font-pixel"
-                            style={{
-                              fontSize: '0.58rem',
-                              color: team.prizeClaimed ? 'var(--success)' : 'var(--past-color)',
-                            }}
-                          >
-                            {team.prizeClaimed ? 'CLAIMED ★' : 'FINISHED ✓'}
-                          </span>
-                        ) : huntLive ? (
-                          <span className="font-pixel lb-live-tag">● LIVE</span>
-                        ) : (
-                          <span className="font-pixel" style={{ fontSize: '0.56rem', color: '#4ade80' }}>
-                            ✓ READY
-                          </span>
-                        )}
-                      </td>
-                    </tr>
+                        <div className="lb-progress-track" style={{ marginTop: 4 }}>
+                          <div className="lb-progress-fill" style={{ width: `${pct}%` }} />
+                        </div>
+                      </div>
+                      <div className="lb-ch-right">
+                        <span className="font-mono lb-ch-score">{team.score} PTS</span>
+                        <span className="font-mono lb-ch-sub">
+                          {team.completedStations.length}/{totalStations} · {formatElapsed(duration)}
+                        </span>
+                      </div>
+                    </div>
                   );
                 })}
-
-                {filtered.length === 0 && (
-                  <tr>
-                    <td colSpan={6} style={{ textAlign: 'center', padding: 34, color: 'var(--text-muted)' }}>
-                      {teams.length === 0
-                        ? showSignupQr
-                          ? 'Scan the QR code to be the first squad on the live leaderboard!'
-                          : 'No squads on the leaderboard yet — register your squad to claim Rank #1!'
-                        : 'No squads match your filter.'}
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
+              </div>
+            ) : (
+              <div className="lb-challengers-empty">
+                {teams.length === 0
+                  ? showSignupQr
+                    ? 'Scan the QR code in the top-right corner to be the first squad on the podium!'
+                    : 'No squads registered yet — register your squad now to claim Rank #1!'
+                  : isFiltering
+                    ? 'No squads match your filter.'
+                    : `All ${teams.length} registered ${teams.length === 1 ? 'squad is' : 'squads are'} currently on the Top-3 Podium — more squads appear here as they join!`}
+              </div>
+            )}
           </div>
         </div>
       </div>

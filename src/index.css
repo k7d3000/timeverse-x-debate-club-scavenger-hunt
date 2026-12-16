@@ -2181,38 +2181,254 @@ a {
    LEADERBOARD & ADMIN TABLES
    ========================================================================== */
 
-.podium-grid {
+/* Stepped Olympic Podium (2nd Left · 1st Center Tallest · 3rd Right) */
+.podium-stage {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.14fr) minmax(0, 1fr);
   gap: 16px;
-  margin-bottom: 24px;
+  align-items: end;
+  padding-top: 4px;
+}
+
+.podium-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 0;
+}
+
+.podium-slot.is-empty .podium-card {
+  opacity: 0.68;
+  border-style: dashed;
 }
 
 .podium-card {
-  padding: 22px 18px;
-  border-radius: var(--radius-md);
-  background: rgba(17, 15, 38, 0.9);
+  padding: 16px 14px 14px;
+  border-radius: var(--radius-md) var(--radius-md) 4px 4px;
+  background: rgba(17, 15, 38, 0.92);
   border: 1px solid var(--border-subtle);
+  border-bottom: none;
   text-align: center;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
 }
 
 .podium-card.rank-1 {
-  border-color: rgba(245, 197, 99, 0.55);
-  background: radial-gradient(circle at 50% 0%, rgba(245, 197, 99, 0.18), rgba(17, 15, 38, 0.95) 68%);
+  padding: 20px 16px 16px;
+  border-color: rgba(245, 197, 99, 0.65);
+  background: radial-gradient(circle at 50% 0%, rgba(245, 197, 99, 0.24), rgba(17, 15, 38, 0.96) 70%);
+  box-shadow: 0 -8px 34px rgba(245, 197, 99, 0.14);
 }
 
 .podium-card.rank-2 {
-  border-color: rgba(255, 126, 182, 0.45);
-  background: radial-gradient(circle at 50% 0%, rgba(255, 126, 182, 0.15), rgba(17, 15, 38, 0.95) 68%);
+  border-color: rgba(255, 126, 182, 0.5);
+  background: radial-gradient(circle at 50% 0%, rgba(255, 126, 182, 0.17), rgba(17, 15, 38, 0.95) 70%);
 }
 
 .podium-card.rank-3 {
-  border-color: rgba(92, 225, 230, 0.45);
-  background: radial-gradient(circle at 50% 0%, rgba(92, 225, 230, 0.15), rgba(17, 15, 38, 0.95) 68%);
+  border-color: rgba(92, 225, 230, 0.5);
+  background: radial-gradient(circle at 50% 0%, rgba(92, 225, 230, 0.17), rgba(17, 15, 38, 0.95) 70%);
+}
+
+.podium-avatar {
+  margin-top: 2px;
+}
+
+.podium-team-name {
+  font-weight: 700;
+  font-size: 1.04rem;
+  color: #ffffff;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.podium-slot.rank-1 .podium-team-name {
+  font-size: 1.18rem;
+}
+
+.podium-score {
+  font-size: 1.24rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.podium-slot.rank-1 .podium-score {
+  font-size: 1.48rem;
+}
+
+.podium-meta {
+  font-size: 0.74rem;
+  color: var(--text-secondary);
+}
+
+.podium-open-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 76px;
+}
+
+/* 3D-style Stepped Pedestal Bases */
+.podium-pedestal {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px 4px 12px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  position: relative;
+  overflow: hidden;
+}
+
+.podium-pedestal.rank-1 {
+  height: 58px;
+  background: linear-gradient(180deg, rgba(245, 197, 99, 0.34) 0%, rgba(245, 197, 99, 0.1) 100%);
+  border-color: rgba(245, 197, 99, 0.6);
+  box-shadow: inset 0 2px 0 rgba(255, 240, 190, 0.45);
+}
+
+.podium-pedestal.rank-2 {
+  height: 40px;
+  background: linear-gradient(180deg, rgba(255, 126, 182, 0.28) 0%, rgba(255, 126, 182, 0.08) 100%);
+  border-color: rgba(255, 126, 182, 0.5);
+  box-shadow: inset 0 2px 0 rgba(255, 190, 224, 0.35);
+}
+
+.podium-pedestal.rank-3 {
+  height: 26px;
+  background: linear-gradient(180deg, rgba(92, 225, 230, 0.26) 0%, rgba(92, 225, 230, 0.08) 100%);
+  border-color: rgba(92, 225, 230, 0.48);
+  box-shadow: inset 0 2px 0 rgba(175, 246, 250, 0.35);
+}
+
+.podium-pedestal-num {
+  font-size: 1.5rem;
+  font-weight: 900;
+  opacity: 0.9;
+  line-height: 1;
+}
+
+.podium-pedestal.rank-1 .podium-pedestal-num {
+  font-size: 2rem;
+  color: var(--past-color);
+  text-shadow: 0 0 18px rgba(245, 197, 99, 0.55);
+}
+
+.podium-pedestal.rank-2 .podium-pedestal-num {
+  color: var(--present-color);
+}
+
+.podium-pedestal.rank-3 .podium-pedestal-num {
+  font-size: 1.25rem;
+  color: var(--future-color);
+}
+
+/* Compact Unscrollable Challengers Grid (#4+) */
+.lb-board-panel {
+  padding: 18px 20px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.lb-challengers-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.lb-challengers-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.lb-challengers-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.lb-challenger-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  min-width: 0;
+}
+
+.lb-challenger-row.is-you {
+  border-color: rgba(255, 126, 182, 0.52);
+  background: rgba(255, 126, 182, 0.08);
+}
+
+.lb-ch-rank {
+  font-weight: 800;
+  font-size: 0.86rem;
+  color: var(--text-secondary);
+  min-width: 28px;
+}
+
+.lb-ch-icon {
+  color: var(--present-bright);
+  flex-shrink: 0;
+}
+
+.lb-ch-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.lb-ch-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lb-ch-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  flex-shrink: 0;
+}
+
+.lb-ch-score {
+  font-weight: 800;
+  font-size: 0.92rem;
+  color: var(--past-color);
+}
+
+.lb-ch-sub {
+  font-size: 0.68rem;
+  color: var(--text-muted);
+}
+
+.lb-challengers-empty {
+  text-align: center;
+  padding: 14px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px dashed rgba(255, 255, 255, 0.1);
+  color: var(--text-muted);
+  font-size: 0.84rem;
 }
 
 .tv-table-wrap {
@@ -3728,26 +3944,105 @@ a {
   to { opacity: 1; transform: scale(1); }
 }
 
-/* Fullscreen / 2nd-Screen Projector Mode */
+/* Fullscreen / 2nd-Screen Projector Mode — Strictly Unscrollable 100vh Fit */
 .projector-fullscreen-shell {
-  padding: 22px 28px 36px;
-  min-height: 100vh;
+  padding: 14px 24px 14px;
+  height: 100vh;
+  max-height: 100vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
 }
 
 .projector-main {
   width: 100%;
   max-width: 1480px;
   margin: 0 auto;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
 }
 
-.lb-projector-active .lb-split-layout {
-  grid-template-columns: 1fr 340px;
-  gap: 26px;
+.lb-shell.lb-projector-active {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow: hidden;
 }
 
-.lb-projector-active .qr-code-img {
-  width: 240px;
-  height: 240px;
+.lb-projector-active .lb-cosmic-stage {
+  padding: 14px 20px 12px;
+  flex-shrink: 0;
+}
+
+.lb-projector-active .lb-launch-countdown-bar {
+  margin-top: 8px;
+  padding: 8px 14px;
+}
+
+.lb-projector-active .lb-live-strip {
+  margin-top: 8px;
+  padding-top: 8px;
+}
+
+.lb-projector-active .lb-arena-body.is-projector-fit {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.lb-projector-active .lb-board-panel {
+  flex: 1;
+  min-height: 0;
+  padding: 14px 20px 14px;
+  gap: 10px;
+  justify-content: space-between;
+  overflow: hidden;
+}
+
+.lb-projector-active .podium-card {
+  padding: 12px 12px 10px;
+  gap: 4px;
+}
+
+.lb-projector-active .podium-card.rank-1 {
+  padding: 16px 14px 12px;
+}
+
+.lb-projector-active .podium-pedestal.rank-1 {
+  height: 50px;
+}
+
+.lb-projector-active .podium-pedestal.rank-2 {
+  height: 34px;
+}
+
+.lb-projector-active .podium-pedestal.rank-3 {
+  height: 22px;
+}
+
+.lb-projector-active .qr-corner-dock.is-projector .qr-corner-img {
+  width: 102px;
+  height: 102px;
+}
+
+@media (max-width: 760px) {
+  .podium-stage {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .podium-slot.rank-1 { order: 1; }
+  .podium-slot.rank-2 { order: 2; }
+  .podium-slot.rank-3 { order: 3; }
+  .lb-challengers-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .projector-corner-dock {
