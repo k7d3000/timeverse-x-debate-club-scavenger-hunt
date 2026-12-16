@@ -1,7 +1,12 @@
-import React, { useMemo, useState } from 'react';
-import { EVENT_INFO } from '../data/huntConfig';
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  EVENT_INFO,
+  formatCountdownHMS,
+  getMsUntilHuntLaunch,
+  isHuntLiveNow,
+} from '../data/huntConfig';
 import { isSupabaseConfigured } from '../lib/supabaseStore';
-import type { StationConfig, TeamRecord } from '../types/hunt';
+import type { HuntLaunchMode, StationConfig, TeamRecord } from '../types/hunt';
 import { formatElapsed } from './ScavengerHuntView';
 import { DebateClubIcon, SquadEmblemIcon, TimeVerseLogo, TrophySparkIcon } from './Icons';
 import { SignupQrCard } from './SignupQrCard';
@@ -10,6 +15,8 @@ interface LeaderboardViewProps {
   teams: TeamRecord[];
   activeTeamId: string | null;
   stations: StationConfig[];
+  registrationOpen: boolean;
+  huntLaunchMode: HuntLaunchMode;
   projectorMode?: boolean;
   showSignupQr?: boolean;
   onToggleProjector?: () => void;
@@ -20,6 +27,8 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
   teams,
   activeTeamId,
   stations,
+  registrationOpen,
+  huntLaunchMode,
   projectorMode = false,
   showSignupQr = false,
   onToggleProjector,
@@ -27,6 +36,16 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
 }) => {
   const [search, setSearch] = useState('');
   const [onlyFinished, setOnlyFinished] = useState(false);
+  const [nowMs, setNowMs] = useState(Date.now());
+
+  useEffect(() => {
+    const t = window.setInterval(() => setNowMs(Date.now()), 1000);
+    return () => window.clearInterval(t);
+  }, []);
+
+  const huntLive = isHuntLiveNow(huntLaunchMode, nowMs);
+  const msUntilLaunch = getMsUntilHuntLaunch(nowMs);
+  const launchTs = new Date(EVENT_INFO.huntLaunchISO).getTime();
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -36,7 +55,9 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
       return (
         t.name.toLowerCase().includes(q) ||
         t.memberTag.toLowerCase().includes(q) ||
-        t.verificationCode.toLowerCase().includes(q)
+        t.verificationCode.toLowerCase().includes(q) ||
+        (t.joinCode || '').toLowerCase().includes(q) ||
+        (t.members || []).some((m) => m.toLowerCase().includes(q))
       );
     });
   }, [teams, search, onlyFinished]);
@@ -44,6 +65,7 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
   const topThree = teams.slice(0, 3);
   const totalStations = stations.length;
   const finisherCount = teams.filter((t) => t.completedAt !== null).length;
+  const totalPlayers = teams.reduce((sum, t) => sum + Math.max(1, t.members?.length || 1), 0);
 
   return (
     <div className={`lb-shell ${projectorMode ? 'lb-projector-active' : ''}`}>
@@ -117,16 +139,46 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
           </div>
         </div>
 
+        {/* Live 4:00 PM Launch Countdown Banner */}
+        {!huntLive && (
+          <div className="lb-launch-countdown-bar" id="lb-launch-countdown-bar" aria-live="polite">
+            <div className="lb-launch-countdown-left">
+              <span className="lb-launch-status-pill">
+                <span className="sync-dot" />
+                {registrationOpen ? 'REGISTRATION OPEN NOW' : 'REGISTRATION CLOSED'}
+              </span>
+              <span style={{ fontSize: projectorMode ? '0.95rem' : '0.84rem', color: 'var(--text-secondary)' }}>
+                Form your squad (1–4 players) — hunt puzzles unlock at{' '}
+                <strong style={{ color: '#ffffff' }}>{EVENT_INFO.huntLaunchLabel}</strong>!
+              </span>
+            </div>
+
+            <div className="lb-launch-clock-wrap">
+              <span className="font-pixel" style={{ fontSize: '0.54rem', color: 'var(--past-color)', letterSpacing: '0.12em' }}>
+                HUNT STARTS IN
+              </span>
+              <span
+                className="lb-launch-clock-digits font-mono"
+                style={{ fontSize: projectorMode ? '2.1rem' : '1.45rem' }}
+              >
+                {huntLaunchMode === 'locked' ? 'STANDBY' : formatCountdownHMS(msUntilLaunch)}
+              </span>
+            </div>
+          </div>
+        )}
+
         {/* Live Telemetry Strip + Subtle Side-Character Utility Controls */}
         <div className="lb-live-strip">
           <div className="lb-live-stats">
             <span className="lb-live-dot-inline">
               <span className="sync-dot" />
-              {isSupabaseConfigured ? 'LIVE CLOUD' : 'LIVE'}
+              {huntLive ? (isSupabaseConfigured ? 'HUNT LIVE' : 'LIVE') : 'LOBBY OPEN'}
             </span>
             <span>·</span>
             <span>
-              <strong style={{ color: '#ffffff' }}>{teams.length}</strong> Active Squads
+              <strong style={{ color: '#ffffff' }}>{teams.length}</strong>{' '}
+              {teams.length === 1 ? 'Squad' : 'Squads'} ({totalPlayers}{' '}
+              {totalPlayers === 1 ? 'Player' : 'Players'})
             </span>
             <span>·</span>
             <span>
@@ -175,7 +227,9 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
                 const rank = index + 1;
                 const rankColor =
                   rank === 1 ? 'var(--past-color)' : rank === 2 ? 'var(--present-color)' : 'var(--future-color)';
-                const duration = (team.completedAt ?? Date.now()) - team.startedAt;
+                const effectiveStart = huntLaunchMode === 'auto' ? Math.max(team.startedAt, launchTs) : team.startedAt;
+                const duration = !huntLive ? 0 : Math.max(0, (team.completedAt ?? nowMs) - effectiveStart);
+                const memberCount = Math.max(1, team.members?.length || 1);
                 return (
                   <div key={team.id} className={`podium-card rank-${rank}`}>
                     <div className="font-pixel" style={{ fontSize: '0.66rem', color: rankColor, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
@@ -195,8 +249,8 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
                       {team.score} PTS
                     </div>
                     <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
-                      {team.completedStations.length}/{totalStations} missions ·{' '}
-                      {team.completedAt ? `Done in ${formatElapsed(duration)}` : 'Hunting live'}
+                      {memberCount}/{EVENT_INFO.maxSquadSize} squad · {team.completedStations.length}/{totalStations} missions ·{' '}
+                      {team.completedAt ? `Done in ${formatElapsed(duration)}` : huntLive ? 'Hunting live' : 'Ready for 4 PM'}
                     </div>
                   </div>
                 );
@@ -212,7 +266,7 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
                 type="search"
                 className="tv-input"
                 style={{ maxWidth: 320 }}
-                placeholder="Search squad name or pass code..."
+                placeholder="Search squad, player, or code..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
@@ -242,7 +296,9 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
               <tbody>
                 {filtered.map((team) => {
                   const rank = teams.findIndex((t) => t.id === team.id) + 1;
-                  const duration = (team.completedAt ?? Date.now()) - team.startedAt;
+                  const effectiveStart = huntLaunchMode === 'auto' ? Math.max(team.startedAt, launchTs) : team.startedAt;
+                  const duration = !huntLive ? 0 : Math.max(0, (team.completedAt ?? nowMs) - effectiveStart);
+                  const memberCount = Math.max(1, team.members?.length || 1);
                   const pct = totalStations > 0 ? Math.round((team.completedStations.length / totalStations) * 100) : 0;
                   const pastSolved = stations
                     .filter((s) => s.era === 'past')
@@ -265,20 +321,23 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
                             <SquadEmblemIcon emblem={team.emblem} size={20} />
                           </span>
                           <div>
-                            <div style={{ fontWeight: 700 }}>
-                              {team.name}
+                            <div style={{ fontWeight: 700, display: 'flex', alignItems: 'center', gap: 7, flexWrap: 'wrap' }}>
+                              <span>{team.name}</span>
+                              <span className="squad-size-badge font-mono">
+                                {memberCount}/{EVENT_INFO.maxSquadSize}
+                              </span>
                               {team.id === activeTeamId && (
                                 <span
                                   className="font-pixel"
-                                  style={{ marginLeft: 8, fontSize: '0.54rem', color: 'var(--present-color)' }}
+                                  style={{ fontSize: '0.54rem', color: 'var(--present-color)' }}
                                 >
                                   YOU
                                 </span>
                               )}
                             </div>
-                            {team.memberTag && (
+                            {(team.members?.length > 0 || team.memberTag) && (
                               <div className="font-mono" style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
-                                {team.memberTag}
+                                {team.members?.length > 0 ? team.members.join(' · ') : team.memberTag}
                               </div>
                             )}
                           </div>
@@ -343,8 +402,12 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
                           >
                             {team.prizeClaimed ? 'CLAIMED ★' : 'FINISHED ✓'}
                           </span>
-                        ) : (
+                        ) : huntLive ? (
                           <span className="font-pixel lb-live-tag">● LIVE</span>
+                        ) : (
+                          <span className="font-pixel" style={{ fontSize: '0.56rem', color: '#4ade80' }}>
+                            ✓ READY
+                          </span>
                         )}
                       </td>
                     </tr>

@@ -1,7 +1,14 @@
 import React, { useEffect, useState } from 'react';
-import { ERAS, EVENT_INFO, SQUAD_EMBLEMS } from '../data/huntConfig';
+import {
+  ERAS,
+  EVENT_INFO,
+  formatCountdownHMS,
+  getMsUntilHuntLaunch,
+  isHuntLiveNow,
+  SQUAD_EMBLEMS,
+} from '../data/huntConfig';
 import { isAdminSquadName } from '../lib/supabaseStore';
-import type { DeviceLockRecord, EraId, SquadEmblemId, TeamRecord } from '../types/hunt';
+import type { DeviceLockRecord, EraId, HuntLaunchMode, SquadEmblemId, TeamRecord } from '../types/hunt';
 import {
   CassetteIcon,
   CyberCubeIcon,
@@ -19,68 +26,57 @@ interface HeroLandingProps {
   activeTeam: TeamRecord | null;
   totalStations: number;
   registrationOpen: boolean;
+  huntLaunchMode: HuntLaunchMode;
   deviceLock: DeviceLockRecord | null;
   onStartSquad: (name: string, memberTag: string, emblem: SquadEmblemId) => void;
+  onJoinSquad: (joinCode: string, playerName: string) => Promise<{ ok: true } | { ok: false; error: string }>;
   onResumeHunt: (era?: EraId) => void;
   onExploreShowcase: () => void;
   onOpenHowToPlay: () => void;
-}
-
-function getCountdownLabel() {
-  const now = Date.now();
-  const start = new Date(EVENT_INFO.eventStartISO).getTime();
-  const end = new Date(EVENT_INFO.eventEndISO).getTime();
-  if (now >= start && now <= end) {
-    return { status: 'LIVE NOW', detail: 'GUtech · Ends 9 PM' };
-  }
-  if (now > end) {
-    return { status: 'REPLAY MODE', detail: 'GUtech Archive' };
-  }
-  const diff = Math.max(0, start - now);
-  const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-  const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
-  const mins = Math.floor((diff / (1000 * 60)) % 60);
-  return {
-    status: days > 0 ? `${days}D ${hours}H ${mins}M` : `${hours}H ${mins}M`,
-    detail: 'UNTIL WED 16 DEC',
-  };
 }
 
 export const HeroLanding: React.FC<HeroLandingProps> = ({
   activeTeam,
   totalStations,
   registrationOpen,
+  huntLaunchMode,
   deviceLock,
   onStartSquad,
+  onJoinSquad,
   onResumeHunt,
   onExploreShowcase,
   onOpenHowToPlay,
 }) => {
+  const [authMode, setAuthMode] = useState<'create' | 'join'>('create');
   const [teamName, setTeamName] = useState('');
   const [memberTag, setMemberTag] = useState('');
+  const [joinCodeInput, setJoinCodeInput] = useState('');
+  const [joinPlayerName, setJoinPlayerName] = useState('');
   const [emblem, setEmblem] = useState<SquadEmblemId>('debate');
   const [formError, setFormError] = useState('');
-  const [countdown, setCountdown] = useState(getCountdownLabel);
+  const [submitting, setSubmitting] = useState(false);
+  const [nowMs, setNowMs] = useState(Date.now());
 
   useEffect(() => {
-    const t = window.setInterval(() => setCountdown(getCountdownLabel()), 30000);
+    const t = window.setInterval(() => setNowMs(Date.now()), 1000);
     return () => window.clearInterval(t);
   }, []);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const huntLive = isHuntLiveNow(huntLaunchMode, nowMs);
+  const msUntilLaunch = getMsUntilHuntLaunch(nowMs);
+
+  const handleCreateSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const cleaned = teamName.trim();
     if (cleaned.length < 2) {
-      setFormError('Enter a squad or player name (at least 2 characters).');
+      setFormError('Enter a squad name (at least 2 characters).');
       return;
     }
 
     const isAdminBypass = isAdminSquadName(cleaned);
 
     if (!registrationOpen && !isAdminBypass) {
-      setFormError(
-        'Squad registration is currently closed — check back when TIMEVERSE goes live (Wed 16 Dec · 3:00 PM at GUtech)!'
-      );
+      setFormError('Squad registration is currently closed — check with the GUtech Debate Club booth!');
       return;
     }
 
@@ -93,6 +89,41 @@ export const HeroLanding: React.FC<HeroLandingProps> = ({
 
     setFormError('');
     onStartSquad(cleaned, memberTag.trim(), emblem);
+  };
+
+  const handleJoinSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const code = joinCodeInput.trim().toUpperCase();
+    const player = joinPlayerName.trim();
+    if (code.length !== 4) {
+      setFormError('Enter the 4-character squad join code from your squad captain.');
+      return;
+    }
+    if (player.length < 2) {
+      setFormError('Enter your name (at least 2 characters) to join the squad.');
+      return;
+    }
+    if (!registrationOpen) {
+      setFormError('Squad registration is currently closed — check with the GUtech Debate Club booth!');
+      return;
+    }
+    if (deviceLock) {
+      setFormError(
+        `This device is already registered to squad "${deviceLock.teamName}". Only one entry per device is allowed.`
+      );
+      return;
+    }
+
+    setFormError('');
+    setSubmitting(true);
+    try {
+      const res = await onJoinSquad(code, player);
+      if (!res.ok) {
+        setFormError(res.error);
+      }
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -111,7 +142,9 @@ export const HeroLanding: React.FC<HeroLandingProps> = ({
             </span>
           </div>
         </div>
-        <span className="debate-hero-pill font-pixel">12 MISSIONS · 3 ERAS</span>
+        <span className="debate-hero-pill font-pixel">
+          1–{EVENT_INFO.maxSquadSize} PLAYERS · {totalStations} MISSIONS
+        </span>
       </div>
 
       {/* Main Poster Hero Card (Poster 1, 4, 5 & 6 inspiration) */}
@@ -121,8 +154,17 @@ export const HeroLanding: React.FC<HeroLandingProps> = ({
             {EVENT_INFO.venue.toUpperCase()} PRESENTS · {EVENT_INFO.fullDateLabel} · {EVENT_INFO.timeRange}
           </div>
           <div className="hero-countdown-chip" aria-live="polite">
-            <strong>{countdown.status}</strong>
-            <span style={{ opacity: 0.72 }}>{countdown.detail}</span>
+            {huntLive ? (
+              <>
+                <strong style={{ color: '#4ade80' }}>HUNT LIVE NOW</strong>
+                <span style={{ opacity: 0.78 }}>GUtech · 3 Eras Open</span>
+              </>
+            ) : (
+              <>
+                <strong>{formatCountdownHMS(msUntilLaunch)}</strong>
+                <span style={{ opacity: 0.78 }}>UNTIL {EVENT_INFO.huntLaunchLabel} LAUNCH</span>
+              </>
+            )}
           </div>
         </div>
 
@@ -172,8 +214,9 @@ export const HeroLanding: React.FC<HeroLandingProps> = ({
             <p className="hero-lead">
               A point-based journey through time — from the <span className="kw-past">past</span>,
               through the <span className="kw-present">present</span>, into the{' '}
-              <span className="kw-future">future</span>. Conquer 12 missions across Standard, Hard,
-              and Nightmare tiers — the faster you solve each puzzle, the higher your score!
+              <span className="kw-future">future</span>. Team up in squads of{' '}
+              <strong style={{ color: '#ffffff' }}>1 to 4 players</strong> using your 4-character
+              join code — conquer 12 missions and climb the live arena rankings!
             </p>
 
             <div className="hero-eligibility-row">
@@ -206,14 +249,14 @@ export const HeroLanding: React.FC<HeroLandingProps> = ({
             </div>
           </div>
 
-          {/* Right Column: Squad Registration or Active Run Card */}
+          {/* Right Column: Squad Registration (Create OR Join with 4-char Code) or Active Squad Card */}
           <div className="squad-launch-card">
             {activeTeam ? (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                 <div className="squad-launch-header" style={{ marginBottom: 4 }}>
                   <div>
-                    <div className="font-pixel" style={{ fontSize: '0.62rem', color: 'var(--present-color)' }}>
-                      ACTIVE MISSION IN PROGRESS
+                    <div className="font-pixel" style={{ fontSize: '0.62rem', color: huntLive ? 'var(--present-color)' : '#4ade80' }}>
+                      {huntLive ? 'ACTIVE MISSION IN PROGRESS' : `REGISTERED · LAUNCHES AT ${EVENT_INFO.huntLaunchLabel}`}
                     </div>
                     <h2 className="squad-launch-title" style={{ marginTop: 4 }}>
                       {activeTeam.name}
@@ -227,8 +270,8 @@ export const HeroLanding: React.FC<HeroLandingProps> = ({
                 <div
                   style={{
                     display: 'grid',
-                    gridTemplateColumns: '1fr 1fr',
-                    gap: 10,
+                    gridTemplateColumns: 'repeat(3, 1fr)',
+                    gap: 8,
                     padding: 12,
                     borderRadius: 10,
                     background: 'rgba(255,255,255,0.04)',
@@ -236,15 +279,21 @@ export const HeroLanding: React.FC<HeroLandingProps> = ({
                   }}
                 >
                   <div>
-                    <div className="hud-stat-label">MISSIONS</div>
-                    <div className="hud-stat-value">
-                      {activeTeam.completedStations.length} / {totalStations}
+                    <div className="hud-stat-label">JOIN CODE</div>
+                    <div className="hud-stat-value font-mono" style={{ color: 'var(--future-color)', fontSize: '1.05rem', letterSpacing: '0.12em' }}>
+                      {activeTeam.joinCode}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="hud-stat-label">SQUAD</div>
+                    <div className="hud-stat-value" style={{ fontSize: '1.05rem' }}>
+                      {activeTeam.members.length} / {EVENT_INFO.maxSquadSize}
                     </div>
                   </div>
                   <div>
                     <div className="hud-stat-label">SCORE</div>
-                    <div className="hud-stat-value" style={{ color: 'var(--past-color)' }}>
-                      {activeTeam.score} PTS
+                    <div className="hud-stat-value" style={{ color: 'var(--past-color)', fontSize: '1.05rem' }}>
+                      {activeTeam.score}
                     </div>
                   </div>
                 </div>
@@ -255,94 +304,198 @@ export const HeroLanding: React.FC<HeroLandingProps> = ({
                   className="tv-btn tv-btn-primary"
                   onClick={() => onResumeHunt()}
                 >
-                  {activeTeam.completedAt ? 'View Victory Pass ★' : 'Resume Scavenger Hunt ►'}
+                  {activeTeam.completedAt
+                    ? 'View Victory Pass ★'
+                    : huntLive || isAdminSquadName(activeTeam.name)
+                      ? 'Resume Scavenger Hunt ►'
+                      : 'Enter Waiting Lobby & Join Code ►'}
                 </button>
               </div>
             ) : (
-              <form onSubmit={handleSubmit}>
-                <div className="squad-launch-header">
+              <div>
+                <div className="squad-launch-header" style={{ marginBottom: 12 }}>
                   <div>
-                    <div className="font-pixel" style={{ fontSize: '0.62rem', color: 'var(--future-color)' }}>
-                      SCAVENGER PASSPORT · 1 ENTRY / DEVICE
+                    <div className="font-pixel" style={{ fontSize: '0.6rem', color: registrationOpen ? '#4ade80' : 'var(--danger)' }}>
+                      {registrationOpen
+                        ? huntLive
+                          ? '● REGISTRATION OPEN · HUNT LIVE'
+                          : `● REGISTRATION OPEN · STARTS ${EVENT_INFO.huntLaunchLabel}`
+                        : 'REGISTRATION CLOSED'}
                     </div>
                     <h2 className="squad-launch-title" style={{ marginTop: 3 }}>
-                      Register Your Squad
+                      {authMode === 'create' ? 'Create Your Squad' : 'Join a Squad'}
                     </h2>
                   </div>
                   <span
                     className="font-pixel"
-                    style={{ fontSize: '0.6rem', color: 'var(--past-color)', whiteSpace: 'nowrap', flexShrink: 0 }}
+                    style={{ fontSize: '0.58rem', color: 'var(--past-color)', whiteSpace: 'nowrap', flexShrink: 0 }}
                   >
-                    {totalStations} MISSIONS
+                    1–{EVENT_INFO.maxSquadSize} PLAYERS
                   </span>
                 </div>
 
+                {/* Create vs. Join 2-Tab Switcher */}
+                <div className="squad-mode-tabs" role="tablist" aria-label="Squad registration mode">
+                  <button
+                    type="button"
+                    role="tab"
+                    id="tab-create-squad"
+                    aria-selected={authMode === 'create'}
+                    className={`squad-mode-tab ${authMode === 'create' ? 'active' : ''}`}
+                    onClick={() => {
+                      setAuthMode('create');
+                      setFormError('');
+                    }}
+                  >
+                    + Create Squad
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    id="tab-join-squad"
+                    aria-selected={authMode === 'join'}
+                    className={`squad-mode-tab ${authMode === 'join' ? 'active' : ''}`}
+                    onClick={() => {
+                      setAuthMode('join');
+                      setFormError('');
+                    }}
+                  >
+                    🔑 Join with Code
+                  </button>
+                </div>
+
                 {deviceLock && (
-                  <div className="feedback-banner error" style={{ marginBottom: 14 }}>
+                  <div className="feedback-banner error" style={{ marginBottom: 12 }}>
                     This device has already registered a squad ({deviceLock.teamName}). Only one entry per device is permitted.
                   </div>
                 )}
 
-                <div className="tv-field-group">
-                  <label htmlFor="squad-name-input" className="tv-field-label">
-                    SQUAD OR PLAYER NAME
-                  </label>
-                  <input
-                    id="squad-name-input"
-                    type="text"
-                    className="tv-input"
-                    placeholder="e.g., Chrono Orators"
-                    maxLength={28}
-                    value={teamName}
-                    onChange={(e) => setTeamName(e.target.value)}
-                  />
-                </div>
+                {authMode === 'create' ? (
+                  <form onSubmit={handleCreateSubmit}>
+                    <div className="tv-field-group">
+                      <label htmlFor="squad-name-input" className="tv-field-label">
+                        SQUAD NAME
+                      </label>
+                      <input
+                        id="squad-name-input"
+                        type="text"
+                        className="tv-input"
+                        placeholder="e.g., Chrono Orators"
+                        maxLength={28}
+                        value={teamName}
+                        onChange={(e) => setTeamName(e.target.value)}
+                      />
+                    </div>
 
-                <div className="tv-field-group">
-                  <label htmlFor="squad-handle-input" className="tv-field-label">
-                    GUTECH ID OR INSTAGRAM (OPTIONAL)
-                  </label>
-                  <input
-                    id="squad-handle-input"
-                    type="text"
-                    className="tv-input"
-                    placeholder="e.g., @yourhandle or GU-2401"
-                    maxLength={28}
-                    value={memberTag}
-                    onChange={(e) => setMemberTag(e.target.value)}
-                  />
-                </div>
+                    <div className="tv-field-group">
+                      <label htmlFor="squad-handle-input" className="tv-field-label">
+                        YOUR NAME (CAPTAIN · 1–4 PLAYERS)
+                      </label>
+                      <input
+                        id="squad-handle-input"
+                        type="text"
+                        className="tv-input"
+                        placeholder="e.g., Ahmed or @handle"
+                        maxLength={28}
+                        value={memberTag}
+                        onChange={(e) => setMemberTag(e.target.value)}
+                      />
+                    </div>
 
-                <div className="tv-field-group">
-                  <span className="tv-field-label">CHOOSE SQUAD EMBLEM</span>
-                  <div className="emblem-picker-grid" role="radiogroup" aria-label="Squad emblem">
-                    {SQUAD_EMBLEMS.map((item) => (
-                      <button
-                        key={item.id}
-                        type="button"
-                        className={`emblem-option ${emblem === item.id ? 'selected' : ''}`}
-                        onClick={() => setEmblem(item.id)}
-                        title={item.label}
-                        aria-label={item.label}
-                        aria-checked={emblem === item.id}
-                        role="radio"
-                      >
-                        <SquadEmblemIcon emblem={item.id} size={22} />
-                      </button>
-                    ))}
-                  </div>
-                </div>
+                    <div className="tv-field-group">
+                      <span className="tv-field-label">CHOOSE SQUAD EMBLEM</span>
+                      <div className="emblem-picker-grid" role="radiogroup" aria-label="Squad emblem">
+                        {SQUAD_EMBLEMS.map((item) => (
+                          <button
+                            key={item.id}
+                            type="button"
+                            className={`emblem-option ${emblem === item.id ? 'selected' : ''}`}
+                            onClick={() => setEmblem(item.id)}
+                            title={item.label}
+                            aria-label={item.label}
+                            aria-checked={emblem === item.id}
+                            role="radio"
+                          >
+                            <SquadEmblemIcon emblem={item.id} size={22} />
+                          </button>
+                        ))}
+                      </div>
+                    </div>
 
-                {formError && (
-                  <div className="feedback-banner error" style={{ marginBottom: 12 }}>
-                    {formError}
-                  </div>
+                    {formError && (
+                      <div className="feedback-banner error" style={{ marginBottom: 12 }}>
+                        {formError}
+                      </div>
+                    )}
+
+                    <button type="submit" id="launch-hunt-btn" className="tv-btn tv-btn-primary" style={{ width: '100%' }}>
+                      {huntLive ? 'CREATE SQUAD & LAUNCH ►' : 'REGISTER SQUAD & GET JOIN CODE ►'}
+                    </button>
+                  </form>
+                ) : (
+                  <form onSubmit={handleJoinSubmit}>
+                    <div className="tv-field-group">
+                      <label htmlFor="squad-join-code-input" className="tv-field-label">
+                        4-CHARACTER SQUAD JOIN CODE
+                      </label>
+                      <input
+                        id="squad-join-code-input"
+                        type="text"
+                        className="tv-input font-mono"
+                        style={{
+                          textTransform: 'uppercase',
+                          letterSpacing: '0.28em',
+                          fontSize: '1.15rem',
+                          textAlign: 'center',
+                          fontWeight: 700,
+                        }}
+                        placeholder="E.G. K7M4"
+                        maxLength={4}
+                        autoComplete="off"
+                        value={joinCodeInput}
+                        onChange={(e) => setJoinCodeInput(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
+                      />
+                    </div>
+
+                    <div className="tv-field-group">
+                      <label htmlFor="join-player-name-input" className="tv-field-label">
+                        YOUR NAME
+                      </label>
+                      <input
+                        id="join-player-name-input"
+                        type="text"
+                        className="tv-input"
+                        placeholder="e.g., Sara"
+                        maxLength={24}
+                        value={joinPlayerName}
+                        onChange={(e) => setJoinPlayerName(e.target.value)}
+                      />
+                    </div>
+
+                    <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginBottom: 12 }}>
+                      Ask your squad captain for their 4-character code. Max{' '}
+                      <strong style={{ color: '#ffffff' }}>{EVENT_INFO.maxSquadSize} players</strong>{' '}
+                      per squad — progress syncs live across all teammates&apos; phones!
+                    </p>
+
+                    {formError && (
+                      <div className="feedback-banner error" style={{ marginBottom: 12 }}>
+                        {formError}
+                      </div>
+                    )}
+
+                    <button
+                      type="submit"
+                      id="join-squad-submit-btn"
+                      className="tv-btn tv-btn-future"
+                      style={{ width: '100%' }}
+                      disabled={submitting}
+                    >
+                      {submitting ? 'Joining Squad...' : 'JOIN SQUAD ►'}
+                    </button>
+                  </form>
                 )}
-
-                <button type="submit" id="launch-hunt-btn" className="tv-btn tv-btn-primary" style={{ width: '100%' }}>
-                  LAUNCH THE HUNT ►
-                </button>
-              </form>
+              </div>
             )}
           </div>
         </div>

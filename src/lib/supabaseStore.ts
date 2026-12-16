@@ -2,6 +2,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { DEFAULT_STATIONS, EVENT_INFO } from '../data/huntConfig';
 import type {
   DeviceLockRecord,
+  HuntLaunchMode,
   ProjectorScreenState,
   SquadEmblemId,
   StationConfig,
@@ -23,6 +24,7 @@ const TEAMS_STORAGE_KEY = 'timeverse_hunt_teams_v2';
 const ACTIVE_TEAM_STORAGE_KEY = 'timeverse_active_team_id_v2';
 const OVERRIDES_STORAGE_KEY = 'timeverse_station_overrides_v1';
 const REG_OPEN_STORAGE_KEY = 'timeverse_registration_open_v1';
+const LAUNCH_MODE_STORAGE_KEY = 'timeverse_hunt_launch_mode_v1';
 const PROJECTOR_STATE_STORAGE_KEY = 'timeverse_projector_state_v1';
 const DEVICE_LOCK_KEY = 'timeverse_device_lock_v1';
 const DEVICE_LOCK_COOKIE = 'tv_device_lock_v1';
@@ -63,6 +65,19 @@ export function generateVerificationCode(): string {
     suffix += chars[Math.floor(Math.random() * chars.length)];
   }
   return `TV-DC-${suffix}`;
+}
+
+export function generateJoinCode(existingTeams: TeamRecord[] = []): string {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const taken = new Set(existingTeams.map((t) => (t.joinCode || '').toUpperCase()));
+  for (let attempt = 0; attempt < 40; attempt++) {
+    let code = '';
+    for (let i = 0; i < 4; i++) {
+      code += chars[Math.floor(Math.random() * chars.length)];
+    }
+    if (!taken.has(code)) return code;
+  }
+  return `${chars[Math.floor(Math.random() * chars.length)]}${String(Date.now()).slice(-3)}`;
 }
 
 export function generateTeamId(): string {
@@ -148,6 +163,14 @@ export function mergeStations(overrides: Record<string, StationOverride>): Stati
   return DEFAULT_STATIONS.map((station) => {
     const ov = overrides[station.id];
     if (!ov) return station;
+    // Automatically ignore stale pre-redesign future-4 override ("K Z I Z W L C" / "tusky meadows")
+    if (
+      station.id === 'future-4' &&
+      typeof ov.riddle === 'string' &&
+      (ov.riddle.includes('K Z I Z W L C') || ov.riddle.toLowerCase().includes('tusky meadows'))
+    ) {
+      return station;
+    }
     return {
       ...station,
       title: ov.title ?? station.title,
@@ -184,12 +207,52 @@ export function sortTeamsForLeaderboard(teams: TeamRecord[]): TeamRecord[] {
   });
 }
 
+function normalizeTeam(raw: Partial<TeamRecord> & { id: string; name: string }): TeamRecord {
+  const fallbackCode = (raw.verificationCode || raw.id || 'TV01')
+    .replace(/[^A-Z0-9]/gi, '')
+    .slice(-4)
+    .toUpperCase()
+    .padEnd(4, 'X');
+  const joinCode =
+    typeof raw.joinCode === 'string' && raw.joinCode.trim().length === 4
+      ? raw.joinCode.trim().toUpperCase()
+      : fallbackCode;
+  const rawMembers = Array.isArray(raw.members)
+    ? raw.members.filter((m): m is string => typeof m === 'string' && m.trim().length > 0).map((m) => m.trim())
+    : [];
+  const members =
+    rawMembers.length > 0
+      ? rawMembers.slice(0, EVENT_INFO.maxSquadSize)
+      : [raw.memberTag?.trim() || `${raw.name} Captain`];
+
+  return {
+    id: raw.id,
+    name: raw.name,
+    memberTag: raw.memberTag || '',
+    emblem: raw.emblem || 'hourglass',
+    startedAt: Number(raw.startedAt) || Date.now(),
+    completedAt: raw.completedAt ? Number(raw.completedAt) : null,
+    completedStations: Array.isArray(raw.completedStations) ? raw.completedStations : [],
+    hintsUsed: raw.hintsUsed && typeof raw.hintsUsed === 'object' ? raw.hintsUsed : {},
+    stationStartedAt: raw.stationStartedAt || {},
+    stationPointsEarned: raw.stationPointsEarned || {},
+    score: Number(raw.score) || 0,
+    verificationCode: raw.verificationCode || generateVerificationCode(),
+    joinCode,
+    members,
+    prizeClaimed: Boolean(raw.prizeClaimed),
+    gateUnlocked: Boolean(raw.gateUnlocked),
+    isDemo: raw.isDemo,
+  };
+}
+
 // ---------- Local fallback helpers ----------
 function readLocalTeams(): TeamRecord[] {
   try {
     const raw = localStorage.getItem(TEAMS_STORAGE_KEY);
     if (!raw) return [];
-    return JSON.parse(raw) as TeamRecord[];
+    const parsed = JSON.parse(raw) as Array<Partial<TeamRecord> & { id: string; name: string }>;
+    return Array.isArray(parsed) ? parsed.map(normalizeTeam) : [];
   } catch {
     return [];
   }
@@ -241,6 +304,25 @@ function writeLocalRegistrationOpen(open: boolean) {
   }
 }
 
+function readLocalHuntLaunchMode(): HuntLaunchMode {
+  try {
+    const raw = localStorage.getItem(LAUNCH_MODE_STORAGE_KEY);
+    if (raw === 'auto' || raw === 'live' || raw === 'locked') return raw;
+  } catch {
+    // ignore
+  }
+  return 'auto';
+}
+
+function writeLocalHuntLaunchMode(mode: HuntLaunchMode) {
+  try {
+    localStorage.setItem(LAUNCH_MODE_STORAGE_KEY, mode);
+    syncChannel?.postMessage({ type: 'settings_updated' });
+  } catch {
+    // ignore
+  }
+}
+
 export function getStoredActiveTeamId(): string | null {
   try {
     return localStorage.getItem(ACTIVE_TEAM_STORAGE_KEY);
@@ -267,7 +349,7 @@ interface SupabaseTeamRow {
   started_at: number;
   completed_at: number | null;
   completed_stations: string[];
-  hints_used: Record<string, number>;
+  hints_used: Record<string, unknown>;
   score: number;
   verification_code: string;
   prize_claimed: boolean;
@@ -276,22 +358,26 @@ interface SupabaseTeamRow {
 function fromSupabaseTeam(row: SupabaseTeamRow): TeamRecord {
   const rawMeta = row.hints_used && typeof row.hints_used === 'object' ? { ...row.hints_used } : {};
   const gateUnlocked = Boolean(rawMeta.__gate_unlocked);
+  const joinCode = typeof rawMeta.__join_code === 'string' ? rawMeta.__join_code : undefined;
+  const members = Array.isArray(rawMeta.__members)
+    ? (rawMeta.__members as unknown[]).filter((m): m is string => typeof m === 'string')
+    : undefined;
   const hintsUsed: Record<string, number> = {};
   const stationStartedAt: Record<string, number> = {};
   const stationPointsEarned: Record<string, number> = {};
 
   for (const [key, value] of Object.entries(rawMeta)) {
-    if (key === '__gate_unlocked') continue;
+    if (key === '__gate_unlocked' || key === '__join_code' || key === '__members') continue;
     if (key.startsWith('__start_')) {
       stationStartedAt[key.slice(8)] = Number(value);
     } else if (key.startsWith('__pts_')) {
       stationPointsEarned[key.slice(6)] = Number(value);
-    } else {
+    } else if (!key.startsWith('__')) {
       hintsUsed[key] = Number(value);
     }
   }
 
-  return {
+  return normalizeTeam({
     id: row.id,
     name: row.name,
     memberTag: row.member_tag || '',
@@ -304,15 +390,23 @@ function fromSupabaseTeam(row: SupabaseTeamRow): TeamRecord {
     stationPointsEarned,
     score: Number(row.score) || 0,
     verificationCode: row.verification_code,
+    joinCode,
+    members,
     prizeClaimed: Boolean(row.prize_claimed),
     gateUnlocked,
-  };
+  });
 }
 
 function toSupabaseTeam(team: TeamRecord): SupabaseTeamRow {
-  const metaPayload: Record<string, number> = { ...team.hintsUsed };
+  const metaPayload: Record<string, unknown> = { ...team.hintsUsed };
   if (team.gateUnlocked) {
     metaPayload.__gate_unlocked = 1;
+  }
+  if (team.joinCode) {
+    metaPayload.__join_code = team.joinCode.toUpperCase();
+  }
+  if (Array.isArray(team.members) && team.members.length > 0) {
+    metaPayload.__members = team.members.slice(0, EVENT_INFO.maxSquadSize);
   }
   if (team.stationStartedAt) {
     for (const [stationId, ts] of Object.entries(team.stationStartedAt)) {
@@ -352,15 +446,52 @@ export async function fetchTeams(): Promise<TeamRecord[]> {
 }
 
 export async function upsertTeam(team: TeamRecord): Promise<TeamRecord> {
+  const clean = normalizeTeam(team);
   if (supabase) {
-    const { error } = await supabase.from('teams').upsert(toSupabaseTeam(team));
-    if (!error) return team;
+    const { error } = await supabase.from('teams').upsert(toSupabaseTeam(clean));
+    if (!error) return clean;
   }
   const existing = readLocalTeams();
-  const idx = existing.findIndex((t) => t.id === team.id);
-  const next = idx >= 0 ? existing.map((t) => (t.id === team.id ? team : t)) : [...existing, team];
+  const idx = existing.findIndex((t) => t.id === clean.id);
+  const next = idx >= 0 ? existing.map((t) => (t.id === clean.id ? clean : t)) : [...existing, clean];
   writeLocalTeams(next);
-  return team;
+  return clean;
+}
+
+export async function joinTeamByCode(
+  codeInput: string,
+  playerName: string
+): Promise<{ ok: true; team: TeamRecord } | { ok: false; error: string }> {
+  const normalizedCode = codeInput.trim().toUpperCase();
+  if (normalizedCode.length !== 4) {
+    return { ok: false, error: 'Enter the exact 4-character squad join code (e.g., K7M4).' };
+  }
+
+  const latestTeams = await fetchTeams();
+  const target = latestTeams.find((t) => (t.joinCode || '').toUpperCase() === normalizedCode);
+  if (!target) {
+    return {
+      ok: false,
+      error: `No squad found with join code "${normalizedCode}". Double-check the 4 characters with your captain!`,
+    };
+  }
+
+  const existingMembers = target.members || [];
+  if (existingMembers.length >= EVENT_INFO.maxSquadSize) {
+    return {
+      ok: false,
+      error: `Squad "${target.name}" is already full (${EVENT_INFO.maxSquadSize}/${EVENT_INFO.maxSquadSize} players max)!`,
+    };
+  }
+
+  const cleanPlayer = playerName.trim() || `Player ${existingMembers.length + 1}`;
+  const updated: TeamRecord = {
+    ...target,
+    members: [...existingMembers, cleanPlayer],
+  };
+
+  const saved = await upsertTeam(updated);
+  return { ok: true, team: saved };
 }
 
 export async function deleteTeam(teamId: string): Promise<void> {
@@ -380,31 +511,61 @@ export async function deleteAllTeams(): Promise<void> {
   setStoredActiveTeamId(null);
 }
 
-export async function fetchRegistrationOpen(): Promise<boolean> {
+export interface EventControlSettings {
+  registrationOpen: boolean;
+  huntLaunchMode: HuntLaunchMode;
+}
+
+export async function fetchEventSettings(): Promise<EventControlSettings> {
   if (supabase) {
     const { data, error } = await supabase
       .from('station_overrides')
       .select('payload')
       .eq('id', SETTINGS_ROW_ID)
       .maybeSingle();
-    if (
-      !error &&
-      data &&
-      typeof (data.payload as { registrationOpen?: boolean })?.registrationOpen === 'boolean'
-    ) {
-      return Boolean((data.payload as { registrationOpen?: boolean }).registrationOpen);
+    if (!error && data && data.payload) {
+      const p = data.payload as { registrationOpen?: boolean; huntLaunchMode?: string };
+      const mode: HuntLaunchMode =
+        p.huntLaunchMode === 'live' || p.huntLaunchMode === 'locked' || p.huntLaunchMode === 'auto'
+          ? p.huntLaunchMode
+          : 'auto';
+      return {
+        registrationOpen:
+          typeof p.registrationOpen === 'boolean'
+            ? p.registrationOpen
+            : EVENT_INFO.registrationOpenByDefault,
+        huntLaunchMode: mode,
+      };
     }
   }
-  return readLocalRegistrationOpen();
+  return {
+    registrationOpen: readLocalRegistrationOpen(),
+    huntLaunchMode: readLocalHuntLaunchMode(),
+  };
+}
+
+export async function saveEventSettings(settings: EventControlSettings): Promise<void> {
+  if (supabase) {
+    await supabase.from('station_overrides').upsert({
+      id: SETTINGS_ROW_ID,
+      payload: {
+        registrationOpen: settings.registrationOpen,
+        huntLaunchMode: settings.huntLaunchMode,
+      },
+    });
+  }
+  writeLocalRegistrationOpen(settings.registrationOpen);
+  writeLocalHuntLaunchMode(settings.huntLaunchMode);
+}
+
+export async function fetchRegistrationOpen(): Promise<boolean> {
+  const s = await fetchEventSettings();
+  return s.registrationOpen;
 }
 
 export async function saveRegistrationOpen(open: boolean): Promise<void> {
-  if (supabase) {
-    await supabase
-      .from('station_overrides')
-      .upsert({ id: SETTINGS_ROW_ID, payload: { registrationOpen: open } });
-  }
-  writeLocalRegistrationOpen(open);
+  const current = await fetchEventSettings();
+  await saveEventSettings({ ...current, registrationOpen: open });
 }
 
 function readLocalProjectorState(): ProjectorScreenState {
@@ -541,6 +702,7 @@ export function subscribeToLiveUpdates(onChange: () => void): () => void {
       e.key === TEAMS_STORAGE_KEY ||
       e.key === OVERRIDES_STORAGE_KEY ||
       e.key === REG_OPEN_STORAGE_KEY ||
+      e.key === LAUNCH_MODE_STORAGE_KEY ||
       e.key === PROJECTOR_STATE_STORAGE_KEY
     ) {
       onChange();

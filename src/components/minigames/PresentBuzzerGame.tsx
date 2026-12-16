@@ -160,7 +160,7 @@ const BUZZER_ROUNDS = [
   },
 ];
 
-const ROUND_SECONDS = 18;
+const ROUND_SECONDS = 30;
 
 export const PresentBuzzerGame: React.FC<PresentBuzzerGameProps> = ({
   wrongPenalty = 0,

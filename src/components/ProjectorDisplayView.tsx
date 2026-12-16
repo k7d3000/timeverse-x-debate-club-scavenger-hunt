@@ -1,7 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
-import { EVENT_INFO } from '../data/huntConfig';
-import type { ProjectorScreenState, StationConfig, TeamRecord } from '../types/hunt';
+import {
+  EVENT_INFO,
+  formatCountdownHMS,
+  getMsUntilHuntLaunch,
+  isHuntLiveNow,
+} from '../data/huntConfig';
+import type { HuntLaunchMode, ProjectorScreenState, StationConfig, TeamRecord } from '../types/hunt';
 import { LeaderboardView } from './LeaderboardView';
 import { EventShowcaseView } from './EventShowcaseView';
 import { DebateClubIcon, TimeVerseLogo } from './Icons';
@@ -10,6 +15,7 @@ interface ProjectorDisplayViewProps {
   teams: TeamRecord[];
   stations: StationConfig[];
   registrationOpen: boolean;
+  huntLaunchMode: HuntLaunchMode;
   projectorState: ProjectorScreenState;
   isStandaloneWindow: boolean;
   onExit?: () => void;
@@ -22,6 +28,7 @@ export const ProjectorDisplayView: React.FC<ProjectorDisplayViewProps> = ({
   teams,
   stations,
   registrationOpen,
+  huntLaunchMode,
   projectorState,
   isStandaloneWindow,
   onExit,
@@ -30,6 +37,12 @@ export const ProjectorDisplayView: React.FC<ProjectorDisplayViewProps> = ({
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [giantQrUrl, setGiantQrUrl] = useState('');
   const [signupHost, setSignupHost] = useState('');
+  const [nowMs, setNowMs] = useState(Date.now());
+
+  useEffect(() => {
+    const t = window.setInterval(() => setNowMs(Date.now()), 1000);
+    return () => window.clearInterval(t);
+  }, []);
 
   // Broadcast live presence to the organizer's Admin Panel laptop window
   useEffect(() => {
@@ -98,6 +111,9 @@ export const ProjectorDisplayView: React.FC<ProjectorDisplayViewProps> = ({
   };
 
   const finisherCount = teams.filter((t) => t.completedAt !== null).length;
+  const totalPlayers = teams.reduce((sum, t) => sum + Math.max(1, t.members?.length || 1), 0);
+  const huntLive = isHuntLiveNow(huntLaunchMode, nowMs);
+  const msUntilLaunch = getMsUntilHuntLaunch(nowMs);
 
   return (
     <div className="tv-app-shell projector-fullscreen-shell">
@@ -119,6 +135,8 @@ export const ProjectorDisplayView: React.FC<ProjectorDisplayViewProps> = ({
             teams={teams}
             activeTeamId={null}
             stations={stations}
+            registrationOpen={registrationOpen}
+            huntLaunchMode={huntLaunchMode}
             projectorMode
             showSignupQr
             onRefresh={onRefresh}
@@ -193,13 +211,14 @@ export const ProjectorDisplayView: React.FC<ProjectorDisplayViewProps> = ({
                 </h1>
 
                 <p style={{ fontSize: '1.05rem', color: 'var(--text-secondary)', maxWidth: 540 }}>
-                  12 Missions across <strong style={{ color: 'var(--past-color)' }}>PAST</strong>,{' '}
+                  Form a squad of <strong style={{ color: '#ffffff' }}>1 to 4 players</strong> using
+                  your 4-character join code. Conquer 12 missions across{' '}
+                  <strong style={{ color: 'var(--past-color)' }}>PAST</strong>,{' '}
                   <strong style={{ color: 'var(--present-color)' }}>PRESENT</strong> &amp;{' '}
-                  <strong style={{ color: 'var(--future-color)' }}>FUTURE</strong>. Solve fast for
-                  max points and climb the live arena rankings!
+                  <strong style={{ color: 'var(--future-color)' }}>FUTURE</strong>!
                 </p>
 
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center' }}>
                   <span
                     className="font-pixel"
                     style={{
@@ -211,10 +230,32 @@ export const ProjectorDisplayView: React.FC<ProjectorDisplayViewProps> = ({
                       color: registrationOpen ? '#4ade80' : 'var(--past-color)',
                     }}
                   >
-                    {registrationOpen ? '● REGISTRATION OPEN — JOIN NOW' : '● STANDBY — OPENING SHORTLY'}
+                    {registrationOpen
+                      ? huntLive
+                        ? '● HUNT LIVE — SCAN TO PLAY'
+                        : `● REGISTRATION OPEN · STARTS ${EVENT_INFO.huntLaunchLabel}`
+                      : '● REGISTRATION CLOSED'}
                   </span>
+                  {!huntLive && (
+                    <span
+                      className="font-mono"
+                      style={{
+                        fontSize: '1.35rem',
+                        fontWeight: 700,
+                        color: 'var(--past-color)',
+                        padding: '4px 12px',
+                        borderRadius: 10,
+                        background: 'rgba(245, 197, 99, 0.12)',
+                        border: '1px solid rgba(245, 197, 99, 0.4)',
+                      }}
+                    >
+                      ⏱ {huntLaunchMode === 'locked' ? 'STANDBY' : formatCountdownHMS(msUntilLaunch)}
+                    </span>
+                  )}
                   <span className="font-mono" style={{ fontSize: '0.88rem', color: 'var(--text-secondary)' }}>
-                    <strong style={{ color: '#ffffff' }}>{teams.length}</strong> Squads Ready ·{' '}
+                    <strong style={{ color: '#ffffff' }}>{teams.length}</strong>{' '}
+                    {teams.length === 1 ? 'Squad' : 'Squads'} ({totalPlayers}{' '}
+                    {totalPlayers === 1 ? 'Player' : 'Players'}) ·{' '}
                     <strong style={{ color: 'var(--past-color)' }}>{finisherCount}</strong> Finishers
                   </span>
                 </div>

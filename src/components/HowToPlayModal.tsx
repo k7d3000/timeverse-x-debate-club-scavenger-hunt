@@ -44,10 +44,12 @@ export const HowToPlayModal: React.FC<HowToPlayModalProps> = ({ onClose }) => {
           <div className="htp-step-card">
             <div className="htp-step-num" style={{ color: 'var(--future-color)' }}>01</div>
             <div>
-              <h4>One Entry Per Device</h4>
+              <h4>Form a Squad (1–4 Players) &amp; Wait for 4:00 PM</h4>
               <p>
-                Register your squad name once on your phone. Your progress is automatically saved —
-                each device is locked to <strong>one squad</strong>, so choose your squad name wisely!
+                Create a new squad to get a random <strong>4-character Join Code</strong>, or tap{' '}
+                <strong>&ldquo;Join with Code&rdquo;</strong> to team up with friends (min 1, max{' '}
+                <strong>4 players</strong> per squad — progress syncs live across all teammates&apos;
+                phones!). Each device gets <strong>one entry</strong>.
               </p>
             </div>
           </div>

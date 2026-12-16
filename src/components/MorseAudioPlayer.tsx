@@ -44,11 +44,11 @@ const MORSE_TABLE: Record<string, string> = {
   '9': '----.',
 };
 
-// Authentic, clear ear-readable Morse timing (seconds)
-const DOT_SEC = 0.115;
+// Clear, comfortable ear-readable Morse timing (~15.6s total for CHRONO)
+const DOT_SEC = 0.21;
 const DASH_SEC = DOT_SEC * 3;
 const INTRA_GAP_SEC = DOT_SEC;
-const LETTER_GAP_SEC = 0.48;
+const LETTER_GAP_SEC = 0.85;
 
 export const MorseAudioPlayer: React.FC<MorseAudioPlayerProps> = ({
   word,

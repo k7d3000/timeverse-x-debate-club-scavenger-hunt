@@ -1,4 +1,4 @@
-import type { EraMetadata, SquadEmblemId, StationConfig, TeamRecord } from '../types/hunt';
+import type { EraMetadata, HuntLaunchMode, SquadEmblemId, StationConfig, TeamRecord } from '../types/hunt';
 
 export const EVENT_INFO = {
   title: 'TIMEVERSE',
@@ -16,15 +16,38 @@ export const EVENT_INFO = {
   ticketApp: 'Snoonu',
   /** Wed 16 Dec 2026 15:00 Oman Time (UTC+4) */
   eventStartISO: '2026-12-16T15:00:00+04:00',
+  /** Scavenger Hunt puzzles unlock at 4:00 PM Oman Time (UTC+4) */
+  huntLaunchISO: '2026-12-16T16:00:00+04:00',
+  huntLaunchLabel: '4:00 PM',
   eventEndISO: '2026-12-16T21:00:00+04:00',
   debateCredit: 'A GUtech Debate Club Original',
   adminPin: import.meta.env.VITE_ADMIN_PIN || '849263',
-  registrationOpenByDefault: false,
+  registrationOpenByDefault: true,
+  minSquadSize: 1,
+  maxSquadSize: 4,
   secretBypassSquadName: 'admin0011',
   whatsappGroupUrl:
     import.meta.env.VITE_WHATSAPP_URL || 'https://chat.whatsapp.com/LBE6D5UOtYX95s14DMBBzb',
   whatsappGateAnswers: ['debate', 'talk', 'things'] as const,
 };
+
+export function isHuntLiveNow(launchMode: HuntLaunchMode, nowMs: number = Date.now()): boolean {
+  if (launchMode === 'live') return true;
+  if (launchMode === 'locked') return false;
+  return nowMs >= new Date(EVENT_INFO.huntLaunchISO).getTime();
+}
+
+export function getMsUntilHuntLaunch(nowMs: number = Date.now()): number {
+  return Math.max(0, new Date(EVENT_INFO.huntLaunchISO).getTime() - nowMs);
+}
+
+export function formatCountdownHMS(ms: number): string {
+  const totalSec = Math.max(0, Math.ceil(ms / 1000));
+  const hrs = Math.floor(totalSec / 3600);
+  const mins = Math.floor((totalSec % 3600) / 60);
+  const secs = totalSec % 60;
+  return `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+}
 
 export const SQUAD_EMBLEMS: { id: SquadEmblemId; label: string }[] = [
   { id: 'debate', label: 'Debate Club' },
@@ -429,14 +452,14 @@ export const DEFAULT_STATIONS: StationConfig[] = [
     difficulty: 'nightmare',
     zoneLabel: 'Future Zone · Singularity Apex Lock',
     riddle:
-      'THE FINAL BOSS. Only squads who survived all 3 Eras can crack the Master Vault:\n• PAST MEMORY: Recall the whole-number MHz frequency locked on the TimeVision Radio.\n• PRESENT MEMORY: Recall the real WIN point value revealed under UV in the Round-Robin.\n• FUTURE SIGNAL: Listen to the 2099 Morse Code audio below and decode the 6-letter word.\nCombine all three using the UV Assembly Protocol below.',
+      'THE FINAL BOSS. Only squads who survived all 3 Eras can crack the Master Vault:\n• PAST MEMORY: Recall the whole-number MHz frequency locked on the TimeVision Radio.\n• FUTURE COUNT: Count the total number of missions in the Future Era.\n• FUTURE SIGNAL: Listen to the 2099 Morse Code audio below and decode the 6-letter word.\nCombine all three using the UV Assembly Protocol below.',
     morseAudioWord: 'CHRONO',
     uvRuleLabel: 'PRESS & HOLD TO SCAN UV ASSEMBLY PROTOCOL',
     uvHiddenRule:
-      'FINAL VAULT ASSEMBLY: Multiply the Past whole-number MHz by the Present UV WIN points, then immediately attach the decoded 6-letter Morse word written BACKWARDS (no spaces).',
+      'FINAL VAULT ASSEMBLY: Multiply the Past whole-number MHz by the number of missions in the Future Era, then immediately attach the decoded 6-letter Morse word written BACKWARDS (no spaces).',
     passcode: '392ONORHC',
     hints: [
-      'Past Radio locked at 98.4 MHz (whole number = 98). Present UV rules set a WIN to 4 pts. Hold the UV Assembly Protocol to see how to combine them with the Morse audio.',
+      'Past Radio locks at 98.4 MHz (use 98). There are 4 missions in the Future Era. Hold the UV Assembly Protocol to see how to combine them with the Morse audio.',
       '98 × 4 = 392. The 6-letter Morse audio starts with C (-.-.) and H (....) — a Greek root word for Time. Write those 6 letters backwards right after 392.',
     ],
     points: 900,

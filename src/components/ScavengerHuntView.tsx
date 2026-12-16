@@ -1,7 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { calculateStationReward, ERAS, EVENT_INFO } from '../data/huntConfig';
+import {
+  calculateStationReward,
+  ERAS,
+  EVENT_INFO,
+  formatCountdownHMS,
+  getMsUntilHuntLaunch,
+  isHuntLiveNow,
+} from '../data/huntConfig';
 import { triggerAnswerFeedback } from '../lib/soundFx';
-import type { DifficultyTier, EraId, StationConfig, TeamRecord } from '../types/hunt';
+import { isAdminSquadName } from '../lib/supabaseStore';
+import type { DifficultyTier, EraId, HuntLaunchMode, StationConfig, TeamRecord } from '../types/hunt';
 import {
   CheckStampIcon,
   CompassRadarIcon,
@@ -22,6 +30,7 @@ interface ScavengerHuntViewProps {
   team: TeamRecord;
   stations: StationConfig[];
   activeEra: EraId;
+  huntLaunchMode: HuntLaunchMode;
   pendingQrCode: string | null;
   canSwitchSquad: boolean;
   onClearPendingQr: () => void;
@@ -32,6 +41,7 @@ interface ScavengerHuntViewProps {
   onUseHint: (stationId: string) => void;
   onWrongPenalty: (penalty: number) => void;
   onOpenLeaderboard: () => void;
+  onOpenHowToPlay: () => void;
   onSwitchSquad: () => void;
 }
 
@@ -56,6 +66,7 @@ export const ScavengerHuntView: React.FC<ScavengerHuntViewProps> = ({
   team,
   stations,
   activeEra,
+  huntLaunchMode,
   pendingQrCode,
   canSwitchSquad,
   onClearPendingQr,
@@ -66,6 +77,7 @@ export const ScavengerHuntView: React.FC<ScavengerHuntViewProps> = ({
   onUseHint,
   onWrongPenalty,
   onOpenLeaderboard,
+  onOpenHowToPlay,
   onSwitchSquad,
 }) => {
   const [codeInputs, setCodeInputs] = useState<Record<string, string>>({});
@@ -74,6 +86,7 @@ export const ScavengerHuntView: React.FC<ScavengerHuntViewProps> = ({
   const [gateFlash, setGateFlash] = useState<'correct' | 'wrong' | null>(null);
   const [activeMiniGameStation, setActiveMiniGameStation] = useState<StationConfig | null>(null);
   const [uvHeldStationId, setUvHeldStationId] = useState<string | null>(null);
+  const [copiedJoinCode, setCopiedJoinCode] = useState(false);
   const [nowTick, setNowTick] = useState(Date.now());
   const [gateBlanks, setGateBlanks] = useState<[string, string, string]>(['', '', '']);
   const [gateError, setGateError] = useState('');
@@ -92,9 +105,22 @@ export const ScavengerHuntView: React.FC<ScavengerHuntViewProps> = ({
     };
   }, [uvHeldStationId]);
 
+  const huntLive = isHuntLiveNow(huntLaunchMode, nowTick);
+  const isAdminBypass = isAdminSquadName(team.name);
+  const canPlayHunt = huntLive || isAdminBypass;
+  const msUntilLaunch = getMsUntilHuntLaunch(nowTick);
+  const launchTs = new Date(EVENT_INFO.huntLaunchISO).getTime();
+
   const isGateUnlocked = Boolean(team.gateUnlocked) || team.completedStations.length > 0;
   const isCompleted = team.completedStations.length >= stations.length;
-  const elapsedMs = (team.completedAt ?? nowTick) - team.startedAt;
+  const effectiveStart = huntLaunchMode === 'auto' ? Math.max(team.startedAt, launchTs) : team.startedAt;
+  const elapsedMs = !huntLive && !isAdminBypass ? 0 : Math.max(0, (team.completedAt ?? nowTick) - effectiveStart);
+
+  const handleCopyJoinCode = () => {
+    navigator.clipboard?.writeText(team.joinCode);
+    setCopiedJoinCode(true);
+    window.setTimeout(() => setCopiedJoinCode(false), 1800);
+  };
 
   const flashStationCard = (stationId: string, kind: 'correct' | 'wrong') => {
     setCardFlash((prev) => ({ ...prev, [stationId]: kind }));
@@ -137,9 +163,9 @@ export const ScavengerHuntView: React.FC<ScavengerHuntViewProps> = ({
     return () => window.clearInterval(t);
   }, [isCompleted]);
 
-  // Auto-handle QR deep link code (?code=REWIND)
+  // Auto-handle QR deep link code (?code=REWIND) — only once the hunt is live!
   useEffect(() => {
-    if (!pendingQrCode) return;
+    if (!pendingQrCode || !canPlayHunt) return;
     const normalized = pendingQrCode.trim().toUpperCase();
     const matched = stations.find((s) => s.passcode.toUpperCase() === normalized);
     if (matched) {
@@ -159,7 +185,7 @@ export const ScavengerHuntView: React.FC<ScavengerHuntViewProps> = ({
       }
     }
     onClearPendingQr();
-  }, [pendingQrCode, stations, team.completedStations, onSelectEra, onSolveStation, onClearPendingQr]);
+  }, [pendingQrCode, canPlayHunt, stations, team.completedStations, onSelectEra, onSolveStation, onClearPendingQr]);
 
   // Tri-color celebration particle burst on Victory Pass
   useEffect(() => {
@@ -254,6 +280,8 @@ export const ScavengerHuntView: React.FC<ScavengerHuntViewProps> = ({
     return 'era-title-future';
   };
 
+  const squadMembers = team.members?.length ? team.members : [team.memberTag || 'Captain'];
+
   return (
     <div className="hunt-shell">
       {/* Live Mission HUD */}
@@ -265,11 +293,17 @@ export const ScavengerHuntView: React.FC<ScavengerHuntViewProps> = ({
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
               <strong style={{ fontSize: '1.05rem' }}>{team.name}</strong>
-              {team.memberTag && (
-                <span className="font-mono" style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                  {team.memberTag}
+              <button
+                type="button"
+                className="hud-join-code-chip"
+                onClick={handleCopyJoinCode}
+                title="Share this 4-character join code with up to 3 teammates"
+              >
+                <span>CODE: {team.joinCode}</span>
+                <span style={{ opacity: 0.72 }}>
+                  {copiedJoinCode ? '✓' : `· ${squadMembers.length}/${EVENT_INFO.maxSquadSize}`}
                 </span>
-              )}
+              </button>
             </div>
             {canSwitchSquad && (
               <button
@@ -298,12 +332,127 @@ export const ScavengerHuntView: React.FC<ScavengerHuntViewProps> = ({
         </div>
 
         <div className="hud-stat">
-          <span className="hud-stat-label">TOTAL TIME</span>
+          <span className="hud-stat-label">{canPlayHunt ? 'TOTAL TIME' : 'LAUNCH IN'}</span>
           <span className="hud-stat-value" style={{ color: 'var(--future-color)' }}>
-            {formatElapsed(elapsedMs)}
+            {canPlayHunt ? formatElapsed(elapsedMs) : formatCountdownHMS(msUntilLaunch)}
           </span>
         </div>
       </div>
+
+      {/* PRE-HUNT WAITING LOBBY (Shown before 4:00 PM launch unless Admin starts early / admin0011) */}
+      {!canPlayHunt ? (
+        <section className="waiting-lobby-card" id="pre-hunt-waiting-lobby">
+          <div className="waiting-lobby-top">
+            <span className="lb-launch-status-pill">
+              <span className="sync-dot" />
+              SQUAD REGISTERED · WAITING FOR {EVENT_INFO.huntLaunchLabel} LAUNCH
+            </span>
+            <span className="tv-debate-signature">
+              <DebateClubIcon size={22} />
+              <span>GUtech Debate Club</span>
+            </span>
+          </div>
+
+          <div className="waiting-lobby-hero">
+            <div className="font-pixel" style={{ fontSize: '0.68rem', color: 'var(--past-color)', letterSpacing: '0.14em' }}>
+              THE SCAVENGER HUNT UNLOCKS AUTOMATICALLY IN
+            </div>
+            <div className="waiting-lobby-clock font-mono" id="waiting-lobby-countdown">
+              {huntLaunchMode === 'locked' ? 'STANDBY' : formatCountdownHMS(msUntilLaunch)}
+            </div>
+            <p style={{ color: 'var(--text-secondary)', maxWidth: 580, margin: '0 auto', fontSize: '0.95rem' }}>
+              You&apos;re locked in for <strong style={{ color: '#ffffff' }}>TIMEVERSE</strong>!
+              Puzzles unlock right at <strong style={{ color: 'var(--past-color)' }}>{EVENT_INFO.huntLaunchLabel}</strong>{' '}
+              — while you wait, invite up to <strong style={{ color: '#ffffff' }}>3 more teammates</strong>{' '}
+              using your 4-character squad code below.
+            </p>
+          </div>
+
+          <div className="waiting-lobby-grid">
+            {/* 4-Character Squad Join Code Plate */}
+            <div className="waiting-code-box">
+              <div className="font-pixel" style={{ fontSize: '0.6rem', color: 'var(--future-color)' }}>
+                SQUAD JOIN CODE (1–{EVENT_INFO.maxSquadSize} PLAYERS)
+              </div>
+              <div className="waiting-join-code-value font-mono" id="lobby-join-code">
+                {team.joinCode}
+              </div>
+              <button
+                type="button"
+                id="copy-squad-join-code-btn"
+                className="tv-btn tv-btn-future tv-btn-sm"
+                onClick={handleCopyJoinCode}
+              >
+                {copiedJoinCode ? 'Join Code Copied ✓' : 'Copy 4-Char Join Code'}
+              </button>
+              <p style={{ fontSize: '0.76rem', color: 'var(--text-muted)', textAlign: 'center' }}>
+                Teammates tap <strong>&ldquo;Join with Code&rdquo;</strong> on the home screen and enter{' '}
+                <code className="font-mono">{team.joinCode}</code>.
+              </p>
+            </div>
+
+            {/* Live Squad Roster (1 to 4 Slots) */}
+            <div className="waiting-roster-box">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+                <span className="font-pixel" style={{ fontSize: '0.6rem', color: 'var(--present-color)' }}>
+                  LIVE SQUAD ROSTER
+                </span>
+                <span className="font-mono" style={{ fontSize: '0.8rem', color: '#ffffff', fontWeight: 700 }}>
+                  {squadMembers.length} / {EVENT_INFO.maxSquadSize} PLAYERS
+                </span>
+              </div>
+
+              <div className="waiting-roster-slots">
+                {Array.from({ length: EVENT_INFO.maxSquadSize }, (_, idx) => {
+                  const member = squadMembers[idx];
+                  return (
+                    <div key={idx} className={`roster-slot-pill ${member ? 'filled' : 'empty'}`}>
+                      <span className="font-mono" style={{ fontSize: '0.72rem', opacity: 0.65 }}>
+                        0{idx + 1}
+                      </span>
+                      <span style={{ fontWeight: member ? 700 : 400 }}>
+                        {member ? member : 'Open Squad Slot'}
+                      </span>
+                      {idx === 0 && member && (
+                        <span className="font-pixel" style={{ fontSize: '0.5rem', color: 'var(--past-color)', marginLeft: 'auto' }}>
+                          CAPTAIN
+                        </span>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)', marginTop: 10 }}>
+                {squadMembers.length >= EVENT_INFO.maxSquadSize
+                  ? 'Full squad of 4 ready to roll! All 4 phones sync progress live.'
+                  : 'You can play solo (min 1) or team up with up to 4 players total.'}
+              </div>
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 10, marginTop: 6 }}>
+            <button type="button" className="tv-btn tv-btn-primary tv-btn-sm" onClick={onOpenLeaderboard}>
+              <TrophySparkIcon size={16} />
+              Watch Live Leaderboard
+            </button>
+            <button type="button" className="tv-btn tv-btn-ghost tv-btn-sm" onClick={onOpenHowToPlay}>
+              <HintBulbIcon size={15} />
+              How to Play &amp; Scoring Rules
+            </button>
+          </div>
+        </section>
+      ) : (
+        <>
+          {!huntLive && isAdminBypass && (
+            <div
+              className="feedback-banner success"
+              style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}
+            >
+              <span>Admin test bypass active — puzzles are still locked for regular players until {EVENT_INFO.huntLaunchLabel}.</span>
+              <span className="font-mono">{formatCountdownHMS(msUntilLaunch)}</span>
+            </div>
+          )}
 
       {/* VICTORY PASS BANNER WHEN ALL 12 MISSIONS COMPLETED */}
       {isCompleted && (
@@ -824,6 +973,8 @@ export const ScavengerHuntView: React.FC<ScavengerHuntViewProps> = ({
               </span>
             </div>
           </div>
+        </>
+      )}
         </>
       )}
 

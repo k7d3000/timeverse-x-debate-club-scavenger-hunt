@@ -72,10 +72,16 @@ export interface TeamRecord {
   stationPointsEarned?: Record<string, number>;
   score: number;
   verificationCode: string;
+  /** 4-character random uppercase join code so up to 4 teammates can join the same squad */
+  joinCode: string;
+  /** Display names of squad members (min 1, max 4) */
+  members: string[];
   prizeClaimed: boolean;
   gateUnlocked?: boolean;
   isDemo?: boolean;
 }
+
+export type HuntLaunchMode = 'auto' | 'live' | 'locked';
 
 export interface StationOverride {
   id: string;

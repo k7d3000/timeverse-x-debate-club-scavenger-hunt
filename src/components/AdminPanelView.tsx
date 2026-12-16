@@ -4,6 +4,7 @@ import { triggerAnswerFeedback } from '../lib/soundFx';
 import { isSupabaseConfigured } from '../lib/supabaseStore';
 import type {
   DeviceLockRecord,
+  HuntLaunchMode,
   ProjectorScene,
   ProjectorScreenState,
   StationConfig,
@@ -19,11 +20,13 @@ interface AdminPanelViewProps {
   teams: TeamRecord[];
   stations: StationConfig[];
   registrationOpen: boolean;
+  huntLaunchMode: HuntLaunchMode;
   deviceLock: DeviceLockRecord | null;
   projectorState: ProjectorScreenState;
   onUpdateProjectorState: (next: ProjectorScreenState) => void;
   onOpenSecondScreen: () => void;
   onToggleRegistration: () => void;
+  onSetHuntLaunchMode: (mode: HuntLaunchMode) => void;
   onResetDeviceLock: () => void;
   onTogglePrizeClaimed: (team: TeamRecord) => void;
   onDeleteTeam: (teamId: string) => void;
@@ -41,11 +44,13 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
   teams,
   stations,
   registrationOpen,
+  huntLaunchMode,
   deviceLock,
   projectorState,
   onUpdateProjectorState,
   onOpenSecondScreen,
   onToggleRegistration,
+  onSetHuntLaunchMode,
   onResetDeviceLock,
   onTogglePrizeClaimed,
   onDeleteTeam,
@@ -440,7 +445,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
             </button>
           </div>
 
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
             <button
               type="button"
               id="admin-toggle-registration"
@@ -450,6 +455,50 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
             >
               {registrationOpen ? 'Registration: OPEN ✓' : 'Registration: LOCKED'}
             </button>
+
+            <div
+              style={{
+                display: 'inline-flex',
+                gap: 4,
+                alignItems: 'center',
+                padding: '2px 4px',
+                borderRadius: 10,
+                background: 'rgba(255,255,255,0.04)',
+                border: '1px solid var(--border-subtle)',
+              }}
+            >
+              <button
+                type="button"
+                id="admin-launch-auto"
+                className={`tv-btn tv-btn-sm ${huntLaunchMode === 'auto' ? 'tv-btn-past' : 'tv-btn-ghost'}`}
+                style={{ padding: '4px 8px', fontSize: '0.72rem' }}
+                onClick={() => onSetHuntLaunchMode('auto')}
+                title="Automatically unlock hunt at 4:00 PM"
+              >
+                ⏱ Auto {EVENT_INFO.huntLaunchLabel}
+              </button>
+              <button
+                type="button"
+                id="admin-launch-live"
+                className={`tv-btn tv-btn-sm ${huntLaunchMode === 'live' ? 'tv-btn-future' : 'tv-btn-ghost'}`}
+                style={{ padding: '4px 8px', fontSize: '0.72rem' }}
+                onClick={() => onSetHuntLaunchMode('live')}
+                title="Unlock hunt immediately for all registered squads"
+              >
+                🚀 Start Now
+              </button>
+              <button
+                type="button"
+                id="admin-launch-locked"
+                className={`tv-btn tv-btn-sm ${huntLaunchMode === 'locked' ? 'tv-btn-present' : 'tv-btn-ghost'}`}
+                style={{ padding: '4px 8px', fontSize: '0.72rem' }}
+                onClick={() => onSetHuntLaunchMode('locked')}
+                title="Keep squads in waiting lobby even past 4:00 PM"
+              >
+                ⏸ Hold Lobby
+              </button>
+            </div>
+
             {deviceLock && (
               <button
                 type="button"
@@ -492,6 +541,8 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
               teams={teams}
               activeTeamId={null}
               stations={stations}
+              registrationOpen={registrationOpen}
+              huntLaunchMode={huntLaunchMode}
               showSignupQr
               onRefresh={onRefreshTeams}
               onToggleProjector={onOpenFullscreenProjector}
@@ -559,8 +610,8 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                   <table className="tv-table">
                     <thead>
                       <tr>
-                        <th>SQUAD</th>
-                        <th>PASS CODE</th>
+                        <th>SQUAD &amp; MEMBERS</th>
+                        <th>JOIN / PASS</th>
                         <th>PROGRESS</th>
                         <th>TIME</th>
                         <th>ACTIONS</th>
@@ -570,15 +621,23 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                       {filteredTeams.map((team) => (
                         <tr key={team.id}>
                           <td>
-                            <strong>{team.name}</strong>
-                            {team.memberTag && (
-                              <div className="font-mono" style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
-                                {team.memberTag}
-                              </div>
-                            )}
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 7, flexWrap: 'wrap' }}>
+                              <strong>{team.name}</strong>
+                              <span className="squad-size-badge font-mono">
+                                {Math.max(1, team.members?.length || 1)}/{EVENT_INFO.maxSquadSize}
+                              </span>
+                            </div>
+                            <div className="font-mono" style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: 2 }}>
+                              {team.members?.length ? team.members.join(' · ') : team.memberTag}
+                            </div>
                           </td>
-                          <td className="font-mono" style={{ color: 'var(--present-bright)', fontWeight: 700 }}>
-                            {team.verificationCode}
+                          <td>
+                            <div className="font-mono" style={{ color: 'var(--future-color)', fontWeight: 700, fontSize: '0.84rem' }}>
+                              JOIN: {team.joinCode}
+                            </div>
+                            <div className="font-mono" style={{ color: 'var(--present-bright)', fontSize: '0.72rem' }}>
+                              {team.verificationCode}
+                            </div>
                           </td>
                           <td className="font-mono">
                             {team.completedStations.length}/{stations.length} · {team.score} pts
@@ -633,16 +692,24 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                     >
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
                         <div>
-                          <strong style={{ fontSize: '1rem' }}>{team.name}</strong>
-                          {team.memberTag && (
-                            <div className="font-mono" style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
-                              {team.memberTag}
-                            </div>
-                          )}
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                            <strong style={{ fontSize: '1rem' }}>{team.name}</strong>
+                            <span className="squad-size-badge font-mono">
+                              {Math.max(1, team.members?.length || 1)}/{EVENT_INFO.maxSquadSize}
+                            </span>
+                          </div>
+                          <div className="font-mono" style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: 2 }}>
+                            {team.members?.length ? team.members.join(' · ') : team.memberTag}
+                          </div>
                         </div>
-                        <span className="font-mono" style={{ fontSize: '0.8rem', color: 'var(--present-bright)', fontWeight: 700 }}>
-                          {team.verificationCode}
-                        </span>
+                        <div style={{ textAlign: 'right' }}>
+                          <div className="font-mono" style={{ fontSize: '0.8rem', color: 'var(--future-color)', fontWeight: 700 }}>
+                            JOIN: {team.joinCode}
+                          </div>
+                          <div className="font-mono" style={{ fontSize: '0.7rem', color: 'var(--present-bright)' }}>
+                            {team.verificationCode}
+                          </div>
+                        </div>
                       </div>
 
                       <div className="font-mono" style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>

@@ -5,19 +5,21 @@ import {
   DEFAULT_PROJECTOR_STATE,
   deleteAllTeams,
   deleteTeam,
+  fetchEventSettings,
   fetchProjectorState,
-  fetchRegistrationOpen,
   fetchStationOverrides,
   fetchTeams,
+  generateJoinCode,
   generateTeamId,
   generateVerificationCode,
   getDeviceLock,
   getStoredActiveTeamId,
   isAdminSquadName,
+  joinTeamByCode,
   mergeStations,
   resetAllStationOverrides,
+  saveEventSettings,
   saveProjectorState,
-  saveRegistrationOpen,
   saveStationOverride,
   setDeviceLock,
   setStoredActiveTeamId,
@@ -28,6 +30,7 @@ import {
 import type {
   DeviceLockRecord,
   EraId,
+  HuntLaunchMode,
   ProjectorScreenState,
   SquadEmblemId,
   StationConfig,
@@ -115,6 +118,7 @@ export function App() {
   const [teams, setTeams] = useState<TeamRecord[]>([]);
   const [overrides, setOverrides] = useState<Record<string, StationOverride>>({});
   const [registrationOpen, setRegistrationOpen] = useState<boolean>(EVENT_INFO.registrationOpenByDefault);
+  const [huntLaunchMode, setHuntLaunchMode] = useState<HuntLaunchMode>('auto');
   const [deviceLock, setDeviceLockState] = useState<DeviceLockRecord | null>(() => getDeviceLock());
   const [activeTeamId, setActiveTeamId] = useState<string | null>(
     () => getStoredActiveTeamId() || getDeviceLock()?.teamId || null
@@ -171,15 +175,16 @@ export function App() {
   );
 
   const loadData = useCallback(async () => {
-    const [loadedTeams, loadedOverrides, loadedRegOpen, loadedProjector] = await Promise.all([
+    const [loadedTeams, loadedOverrides, loadedSettings, loadedProjector] = await Promise.all([
       fetchTeams(),
       fetchStationOverrides(),
-      fetchRegistrationOpen(),
+      fetchEventSettings(),
       fetchProjectorState(),
     ]);
     setTeams(loadedTeams);
     setOverrides(loadedOverrides);
-    setRegistrationOpen(loadedRegOpen);
+    setRegistrationOpen(loadedSettings.registrationOpen);
+    setHuntLaunchMode(loadedSettings.huntLaunchMode);
     setProjectorState(loadedProjector);
 
     const currentLock = getDeviceLock();
@@ -241,6 +246,8 @@ export function App() {
     const existingLock = getDeviceLock();
     if (existingLock && !isAdminBypass) return;
 
+    const latestTeams = await fetchTeams();
+    const captainName = memberTag.trim() || `${name} Captain`;
     const newTeam: TeamRecord = {
       id: generateTeamId(),
       name,
@@ -254,6 +261,8 @@ export function App() {
       stationPointsEarned: {},
       score: 0,
       verificationCode: generateVerificationCode(),
+      joinCode: generateJoinCode(latestTeams),
+      members: [captainName],
       prizeClaimed: false,
       gateUnlocked: false,
     };
@@ -275,8 +284,45 @@ export function App() {
     setActiveTeamId(newTeam.id);
     setShowLandingHero(false);
     setView('hunt');
-    triggerEraWarp('past');
     await loadData();
+  };
+
+  const handleJoinSquad = async (
+    joinCode: string,
+    playerName: string
+  ): Promise<{ ok: true } | { ok: false; error: string }> => {
+    if (!registrationOpen) {
+      return { ok: false, error: 'Squad registration is currently closed.' };
+    }
+    const existingLock = getDeviceLock();
+    if (existingLock) {
+      return {
+        ok: false,
+        error: `This device is already registered to "${existingLock.teamName}". Only one entry per device is allowed.`,
+      };
+    }
+
+    const result = await joinTeamByCode(joinCode, playerName);
+    if (!result.ok) return result;
+
+    const joinedTeam = result.team;
+    setStoredActiveTeamId(joinedTeam.id);
+    const lockRec: DeviceLockRecord = {
+      teamId: joinedTeam.id,
+      teamName: joinedTeam.name,
+      lockedAt: Date.now(),
+    };
+    setDeviceLock(lockRec);
+    setDeviceLockState(lockRec);
+
+    setTeams((prev) =>
+      sortTeamsForLeaderboard([...prev.filter((t) => t.id !== joinedTeam.id), joinedTeam])
+    );
+    setActiveTeamId(joinedTeam.id);
+    setShowLandingHero(false);
+    setView('hunt');
+    await loadData();
+    return { ok: true };
   };
 
   const handleUnlockGate = async () => {
@@ -395,12 +441,21 @@ export function App() {
   const handleResetDeviceLock = () => {
     clearDeviceLock();
     setDeviceLockState(null);
+    setActiveTeamId(null);
+    setStoredActiveTeamId(null);
+    setShowLandingHero(true);
   };
 
   const handleToggleRegistration = async () => {
     const next = !registrationOpen;
     setRegistrationOpen(next);
-    await saveRegistrationOpen(next);
+    await saveEventSettings({ registrationOpen: next, huntLaunchMode });
+    await loadData();
+  };
+
+  const handleSetHuntLaunchMode = async (mode: HuntLaunchMode) => {
+    setHuntLaunchMode(mode);
+    await saveEventSettings({ registrationOpen, huntLaunchMode: mode });
     await loadData();
   };
 
@@ -480,6 +535,7 @@ export function App() {
         teams={teams}
         stations={stations}
         registrationOpen={registrationOpen}
+        huntLaunchMode={huntLaunchMode}
         projectorState={projectorState}
         isStandaloneWindow={isStandaloneProjector}
         onExit={() => setProjectorFullscreen(false)}
@@ -559,11 +615,13 @@ export function App() {
             teams={teams}
             stations={stations}
             registrationOpen={registrationOpen}
+            huntLaunchMode={huntLaunchMode}
             deviceLock={deviceLock}
             projectorState={projectorState}
             onUpdateProjectorState={handleUpdateProjectorState}
             onOpenSecondScreen={handleOpenSecondScreen}
             onToggleRegistration={handleToggleRegistration}
+            onSetHuntLaunchMode={handleSetHuntLaunchMode}
             onResetDeviceLock={handleResetDeviceLock}
             onTogglePrizeClaimed={handleTogglePrizeClaimed}
             onDeleteTeam={handleDeleteTeam}
@@ -712,8 +770,10 @@ export function App() {
             activeTeam={activeTeam}
             totalStations={stations.length}
             registrationOpen={registrationOpen}
+            huntLaunchMode={huntLaunchMode}
             deviceLock={deviceLock}
             onStartSquad={handleStartSquad}
+            onJoinSquad={handleJoinSquad}
             onResumeHunt={(era) => {
               setShowLandingHero(false);
               if (era) triggerEraWarp(era);
@@ -731,6 +791,7 @@ export function App() {
             team={activeTeam}
             stations={stations}
             activeEra={activeEra}
+            huntLaunchMode={huntLaunchMode}
             pendingQrCode={pendingQrCode}
             canSwitchSquad={canSwitchSquad}
             onClearPendingQr={handleClearPendingQr}
@@ -746,6 +807,7 @@ export function App() {
               setView('leaderboard');
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
+            onOpenHowToPlay={() => setShowHowToPlay(true)}
             onSwitchSquad={() => {
               if (!canSwitchSquad) return;
               setActiveTeamId(null);
@@ -762,6 +824,8 @@ export function App() {
             teams={teams}
             activeTeamId={activeTeamId}
             stations={stations}
+            registrationOpen={registrationOpen}
+            huntLaunchMode={huntLaunchMode}
             onRefresh={loadData}
           />
         )}
