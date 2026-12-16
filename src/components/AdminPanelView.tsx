@@ -755,13 +755,29 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
               </p>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 <a
+                  href="/timeverse-cards-a4.pdf"
+                  download="timeverse-cards-a4.pdf"
+                  id="admin-download-cards-pdf-btn"
+                  className="tv-btn tv-btn-future tv-btn-sm"
+                >
+                  ⬇️ A4 Cards (PDF)
+                </a>
+                <a
+                  href="/timeverse-cards-a4.png"
+                  download="timeverse-cards-a4.png"
+                  id="admin-download-cards-png-btn"
+                  className="tv-btn tv-btn-present tv-btn-sm"
+                >
+                  🖼️ A4 Cards (PNG)
+                </a>
+                <a
                   href="/print-cards.html"
                   target="_blank"
                   rel="noopener noreferrer"
                   id="admin-print-cards-btn"
                   className="tv-btn tv-btn-past tv-btn-sm"
                 >
-                  🖨️ Print Physical Cards ↗
+                  🖨️ QR &amp; All Cards Sheet ↗
                 </a>
                 <button type="button" className="tv-btn tv-btn-ghost tv-btn-sm" onClick={onResetStations}>
                   Reset All to Defaults
