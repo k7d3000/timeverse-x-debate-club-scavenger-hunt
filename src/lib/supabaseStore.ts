@@ -163,13 +163,21 @@ export function mergeStations(overrides: Record<string, StationOverride>): Stati
   return DEFAULT_STATIONS.map((station) => {
     const ov = overrides[station.id];
     if (!ov) return station;
-    // Automatically ignore stale pre-redesign future-4 override ("K Z I Z W L C" / "tusky meadows")
-    if (
-      station.id === 'future-4' &&
-      typeof ov.riddle === 'string' &&
-      (ov.riddle.includes('K Z I Z W L C') || ov.riddle.toLowerCase().includes('tusky meadows'))
-    ) {
-      return station;
+    // Automatically ignore stale pre-redesign future-4 overrides (PARADOX / old cipher / old CHRONO)
+    if (station.id === 'future-4') {
+      const ovCode = (ov.passcode || '').trim().toUpperCase();
+      const ovRiddle = (ov.riddle || '').toLowerCase();
+      const isStaleFuture4 =
+        ovCode === 'PARADOX' ||
+        ovCode === 'PARADOX9' ||
+        ovCode === '392ONORHC' ||
+        ovRiddle.includes('k z i z w l c') ||
+        ovRiddle.includes('tusky meadows') ||
+        ovRiddle.includes('atbash') ||
+        ov.title === 'The Singularity Axiom';
+      if (isStaleFuture4) {
+        return station;
+      }
     }
     return {
       ...station,

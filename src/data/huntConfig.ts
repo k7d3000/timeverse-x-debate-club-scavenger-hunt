@@ -453,14 +453,14 @@ export const DEFAULT_STATIONS: StationConfig[] = [
     zoneLabel: 'Future Zone · Singularity Apex Lock',
     riddle:
       'THE FINAL BOSS. Only squads who survived all 3 Eras can crack the Master Vault:\n• PAST MEMORY: Recall the whole-number MHz frequency locked on the TimeVision Radio.\n• FUTURE COUNT: Count the total number of missions in the Future Era.\n• FUTURE SIGNAL: Listen to the 2099 Morse Code audio below and decode the 6-letter word.\nCombine all three using the UV Assembly Protocol below.',
-    morseAudioWord: 'CHRONO',
+    morseAudioWord: 'VORTEX',
     uvRuleLabel: 'PRESS & HOLD TO SCAN UV ASSEMBLY PROTOCOL',
     uvHiddenRule:
       'FINAL VAULT ASSEMBLY: Multiply the Past whole-number MHz by the number of missions in the Future Era, then immediately attach the decoded 6-letter Morse word written BACKWARDS (no spaces).',
-    passcode: '392ONORHC',
+    passcode: '392XETROV',
     hints: [
       'Past Radio locks at 98.4 MHz (use 98). There are 4 missions in the Future Era. Hold the UV Assembly Protocol to see how to combine them with the Morse audio.',
-      '98 × 4 = 392. The 6-letter Morse audio starts with C (-.-.) and H (....) — a Greek root word for Time. Write those 6 letters backwards right after 392.',
+      '98 × 4 = 392. The 6-letter Morse audio starts with V (...-) and O (---) — a swirling time portal! Write those 6 letters backwards right after 392.',
     ],
     points: 900,
     minPoints: 180,
