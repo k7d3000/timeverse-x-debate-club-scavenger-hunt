@@ -195,7 +195,7 @@ export const RegisterHypeView: React.FC<RegisterHypeViewProps> = ({
           {/* Centerpiece Glowing TIMEVERSE Logo + Headline */}
           <div className="hype-hero-lockup">
             <div className="hype-logo-float">
-              <TimeVerseLogo width={258} animated whimsicalParticles />
+              <TimeVerseLogo width={286} animated whimsicalParticles />
             </div>
             <div className="hype-headline-block">
               <div className="font-pixel hype-kicker">

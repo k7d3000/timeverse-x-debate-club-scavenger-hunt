@@ -3956,7 +3956,7 @@ a {
 
 .projector-main {
   width: 100%;
-  max-width: 1480px;
+  max-width: 1760px;
   margin: 0 auto;
   flex: 1;
   min-height: 0;
@@ -4732,11 +4732,11 @@ a {
   width: 100%;
   height: 100%;
   border-radius: 26px;
-  padding: 24px 30px;
+  padding: 34px 46px;
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: space-between;
   background:
     radial-gradient(ellipse 68% 60% at 14% 12%, rgba(255, 78, 184, 0.22), transparent 62%),
     radial-gradient(ellipse 64% 62% at 86% 18%, rgba(92, 225, 230, 0.22), transparent 60%),
@@ -4847,9 +4847,9 @@ a {
   position: relative;
   z-index: 2;
   display: grid;
-  grid-template-columns: minmax(0, 1.32fr) minmax(320px, 0.78fr);
-  gap: 28px;
-  align-items: center;
+  grid-template-columns: minmax(0, 1.36fr) minmax(360px, 0.84fr);
+  gap: 44px;
+  align-items: stretch;
   height: 100%;
   min-height: 0;
 }
@@ -4857,8 +4857,9 @@ a {
 .hype-left-col {
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  gap: 16px;
+  justify-content: space-between;
+  gap: 24px;
+  height: 100%;
   min-width: 0;
 }
 
@@ -4867,20 +4868,20 @@ a {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 16px;
 }
 
 .hype-era-chips {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
 }
 
 .hype-era-chip {
   font-family: var(--font-pixel);
-  font-size: 0.54rem;
-  letter-spacing: 0.08em;
-  padding: 6px 11px;
+  font-size: 0.6rem;
+  letter-spacing: 0.09em;
+  padding: 8px 14px;
   border-radius: 999px;
   background: rgba(14, 12, 34, 0.72);
   border: 1px solid rgba(255, 255, 255, 0.16);
@@ -4913,7 +4914,8 @@ a {
 .hype-hero-lockup {
   display: flex;
   align-items: center;
-  gap: 24px;
+  gap: 32px;
+  padding: 6px 0;
 }
 
 .hype-logo-float {
@@ -4931,15 +4933,15 @@ a {
 }
 
 .hype-kicker {
-  font-size: 0.64rem;
+  font-size: 0.7rem;
   color: var(--future-color);
-  letter-spacing: 0.18em;
-  margin-bottom: 6px;
+  letter-spacing: 0.2em;
+  margin-bottom: 10px;
 }
 
 .hype-title {
-  font-size: clamp(2.1rem, 3.6vw, 3.4rem);
-  line-height: 0.98;
+  font-size: clamp(2.35rem, 3.9vw, 3.85rem);
+  line-height: 1.02;
   color: #ffffff;
   text-shadow: 0 0 28px rgba(255, 126, 182, 0.25);
 }
@@ -4963,9 +4965,9 @@ a {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 18px;
-  padding: 16px 22px;
-  border-radius: 18px;
+  gap: 24px;
+  padding: 22px 28px;
+  border-radius: 20px;
   background:
     radial-gradient(ellipse 70% 100% at 88% 50%, rgba(245, 197, 99, 0.2), transparent 68%),
     linear-gradient(120deg, rgba(16, 14, 42, 0.92), rgba(24, 17, 56, 0.92));
@@ -4976,7 +4978,7 @@ a {
 .hype-countdown-left {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 10px;
   min-width: 0;
 }
 
@@ -4984,17 +4986,17 @@ a {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 14px;
 }
 
 .hype-open-pill {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   font-family: var(--font-pixel);
-  font-size: 0.58rem;
-  letter-spacing: 0.1em;
-  padding: 6px 12px;
+  font-size: 0.62rem;
+  letter-spacing: 0.11em;
+  padding: 7px 14px;
   border-radius: 999px;
 }
 
@@ -5012,7 +5014,7 @@ a {
 }
 
 .hype-live-tally {
-  font-size: 0.84rem;
+  font-size: 0.94rem;
   color: var(--text-secondary);
 }
 
@@ -5021,7 +5023,7 @@ a {
 }
 
 .hype-countdown-sub {
-  font-size: 0.92rem;
+  font-size: 1rem;
   color: var(--text-secondary);
   margin: 0;
 }
@@ -5031,72 +5033,73 @@ a {
   flex-direction: column;
   align-items: flex-end;
   flex-shrink: 0;
-  padding: 8px 16px;
-  border-radius: 14px;
-  background: rgba(8, 7, 22, 0.72);
-  border: 1px solid rgba(92, 225, 230, 0.35);
+  padding: 12px 22px;
+  border-radius: 16px;
+  background: rgba(8, 7, 22, 0.74);
+  border: 1px solid rgba(92, 225, 230, 0.38);
 }
 
 .hype-clock-digits {
-  font-size: clamp(1.9rem, 3vw, 2.75rem);
+  font-size: clamp(2.2rem, 3.5vw, 3.2rem);
   font-weight: 800;
   letter-spacing: 0.08em;
   color: var(--past-color);
   line-height: 1.05;
-  text-shadow: 0 0 22px rgba(245, 197, 99, 0.52);
+  text-shadow: 0 0 24px rgba(245, 197, 99, 0.55);
 }
 
 /* 3 Simple Scavenger Hunt Info Cards */
 .hype-info-cards {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
+  gap: 18px;
 }
 
 .hype-info-card {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 13px 14px;
-  border-radius: 15px;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px 20px;
+  border-radius: 18px;
   background: rgba(16, 13, 38, 0.78);
-  border: 1px solid rgba(255, 255, 255, 0.11);
+  border: 1px solid rgba(255, 255, 255, 0.12);
   backdrop-filter: blur(8px);
   animation: hypeCardPulse 5.6s ease-in-out infinite;
 }
 
-.hype-info-card.card-1 { border-top: 2px solid var(--future-color); animation-delay: 0s; }
-.hype-info-card.card-2 { border-top: 2px solid var(--present-color); animation-delay: 1.2s; }
-.hype-info-card.card-3 { border-top: 2px solid var(--past-color); animation-delay: 2.4s; }
+.hype-info-card.card-1 { border-top: 2.5px solid var(--future-color); animation-delay: 0s; }
+.hype-info-card.card-2 { border-top: 2.5px solid var(--present-color); animation-delay: 1.2s; }
+.hype-info-card.card-3 { border-top: 2.5px solid var(--past-color); animation-delay: 2.4s; }
 
 @keyframes hypeCardPulse {
   0%, 100% { box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32); }
-  50% { box-shadow: 0 12px 32px rgba(92, 225, 230, 0.14); }
+  50% { box-shadow: 0 12px 32px rgba(92, 225, 230, 0.16); }
 }
 
 .hype-info-badge {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 24px;
-  border-radius: 7px;
+  width: 36px;
+  height: 28px;
+  border-radius: 8px;
   border: 1px solid;
   font-family: var(--font-pixel);
-  font-size: 0.56rem;
+  font-size: 0.62rem;
   background: rgba(255, 255, 255, 0.04);
 }
 
 .hype-info-title {
-  font-size: 0.94rem;
+  font-size: 1.08rem;
   font-weight: 800;
   color: #ffffff;
-  margin: 0 0 4px;
+  margin: 0 0 6px;
 }
 
 .hype-info-text {
-  font-size: 0.78rem;
-  line-height: 1.38;
+  font-size: 0.88rem;
+  line-height: 1.46;
   color: var(--text-secondary);
   margin: 0;
 }
@@ -5106,20 +5109,23 @@ a {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 14px;
+  justify-content: space-between;
+  gap: 18px;
+  height: 100%;
 }
 
 .hype-qr-portal-card {
   position: relative;
+  flex: 1;
   width: 100%;
-  max-width: 390px;
-  padding: 22px 22px 18px;
-  border-radius: 26px;
+  max-width: 460px;
+  padding: 28px 28px 24px;
+  border-radius: 28px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 14px;
+  justify-content: space-evenly;
+  gap: 18px;
   background:
     radial-gradient(ellipse 85% 55% at 50% 0%, rgba(92, 225, 230, 0.25), transparent 65%),
     radial-gradient(ellipse 85% 55% at 50% 100%, rgba(255, 126, 182, 0.24), transparent 65%),
@@ -5171,30 +5177,30 @@ a {
 .hype-qr-kicker {
   position: relative;
   z-index: 2;
-  font-size: 0.7rem;
+  font-size: 0.78rem;
   color: var(--past-color);
-  letter-spacing: 0.18em;
+  letter-spacing: 0.2em;
   text-shadow: 0 0 14px rgba(245, 197, 99, 0.55);
 }
 
 .hype-qr-plate {
   position: relative;
   z-index: 2;
-  padding: 14px;
-  border-radius: 20px;
+  padding: 16px;
+  border-radius: 22px;
   background: #ffffff;
   box-shadow:
-    0 0 42px rgba(255, 126, 182, 0.36),
-    0 0 26px rgba(92, 225, 230, 0.32),
-    0 14px 32px rgba(0, 0, 0, 0.5);
+    0 0 46px rgba(255, 126, 182, 0.38),
+    0 0 28px rgba(92, 225, 230, 0.34),
+    0 16px 36px rgba(0, 0, 0, 0.5);
   overflow: hidden;
 }
 
 .hype-qr-img {
-  width: clamp(210px, 26vh, 270px);
-  height: clamp(210px, 26vh, 270px);
+  width: clamp(235px, 34vh, 330px);
+  height: clamp(235px, 34vh, 330px);
   display: block;
-  border-radius: 8px;
+  border-radius: 10px;
 }
 
 /* Smooth subtle laser scanline over QR plate (low opacity so cameras scan instantly) */
@@ -5225,15 +5231,15 @@ a {
 /* Live Squad Joined Ticker */
 .hype-joined-ticker {
   width: 100%;
-  max-width: 390px;
+  max-width: 460px;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 10px;
-  padding: 10px 16px;
+  padding: 13px 20px;
   border-radius: 999px;
   background: rgba(16, 14, 38, 0.86);
-  border: 1px solid rgba(74, 222, 128, 0.42);
+  border: 1px solid rgba(74, 222, 128, 0.45);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.38);
 }
 
