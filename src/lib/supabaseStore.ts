@@ -10,8 +10,18 @@ import type {
   TeamRecord,
 } from '../types/hunt';
 
-const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
-const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
+declare const __TIMEVERSE_SUPABASE_URL__: string;
+declare const __TIMEVERSE_SUPABASE_ANON_KEY__: string;
+
+const SUPABASE_URL = (
+  (import.meta.env.VITE_SUPABASE_URL as string | undefined) ||
+  (typeof __TIMEVERSE_SUPABASE_URL__ !== 'undefined' ? __TIMEVERSE_SUPABASE_URL__ : '')
+).trim();
+
+const SUPABASE_ANON_KEY = (
+  (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined) ||
+  (typeof __TIMEVERSE_SUPABASE_ANON_KEY__ !== 'undefined' ? __TIMEVERSE_SUPABASE_ANON_KEY__ : '')
+).trim();
 
 export const isSupabaseConfigured = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
 
@@ -482,14 +492,25 @@ export async function joinTeamByCode(
   codeInput: string,
   playerName: string
 ): Promise<{ ok: true; team: TeamRecord } | { ok: false; error: string }> {
-  const normalizedCode = codeInput.trim().toUpperCase();
+  const cleanedRaw = codeInput.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const normalizedCode = cleanedRaw.length > 4 ? cleanedRaw.slice(-4) : cleanedRaw;
   if (normalizedCode.length !== 4) {
     return { ok: false, error: 'Enter the exact 4-character squad join code (e.g., K7M4).' };
   }
 
   const latestTeams = await fetchTeams();
-  const target = latestTeams.find((t) => (t.joinCode || '').toUpperCase() === normalizedCode);
+  const target = latestTeams.find((t) => {
+    const jc = (t.joinCode || '').trim().toUpperCase();
+    const vcSuffix = (t.verificationCode || '').replace(/[^A-Z0-9]/gi, '').slice(-4).toUpperCase();
+    return jc === normalizedCode || vcSuffix === normalizedCode;
+  });
   if (!target) {
+    if (!isSupabaseConfigured) {
+      return {
+        ok: false,
+        error: `Cloud database sync is not connected yet (running in single-device mode), so code "${normalizedCode}" from another phone cannot be found. Organizer: connect Supabase in Vercel Environment Variables.`,
+      };
+    }
     return {
       ok: false,
       error: `No squad found with join code "${normalizedCode}". Double-check the 4 characters with your captain!`,
