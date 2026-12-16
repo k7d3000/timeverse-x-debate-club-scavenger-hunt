@@ -423,17 +423,21 @@ export const DEFAULT_STATIONS: StationConfig[] = [
     id: 'future-4',
     era: 'future',
     order: 12,
-    title: 'The Singularity Axiom',
-    subtitle: 'Final Boss · Extreme Cipher & Number Theory',
+    title: 'The TimeVerse Meta-Vault',
+    subtitle: 'Final Boss · 3-Era Audio Morse & UV Protocol',
     kind: 'campus_code',
     difficulty: 'nightmare',
     zoneLabel: 'Future Zone · Singularity Apex Lock',
     riddle:
-      'THE FINAL BOSS. Few squads in GUtech will ever crack this without hints:\n1) Apply the Atbash mirror cipher (A↔Z, B↔Y, C↔X, ..., M↔N) to this 7-letter intercepted word: "K Z I Z W L C".\n2) Immediately append the single-digit digital root (sum the digits repeatedly until one digit remains) of 3²⁰²⁶ (3 raised to the power 2026).',
-    passcode: 'PARADOX9',
+      'THE FINAL BOSS. Only squads who survived all 3 Eras can crack the Master Vault:\n• PAST MEMORY: Recall the whole-number MHz frequency locked on the TimeVision Radio.\n• PRESENT MEMORY: Recall the real WIN point value revealed under UV in the Round-Robin.\n• FUTURE SIGNAL: Listen to the 2099 Morse Code audio below and decode the 6-letter word.\nCombine all three using the UV Assembly Protocol below.',
+    morseAudioWord: 'CHRONO',
+    uvRuleLabel: 'PRESS & HOLD TO SCAN UV ASSEMBLY PROTOCOL',
+    uvHiddenRule:
+      'FINAL VAULT ASSEMBLY: Multiply the Past whole-number MHz by the Present UV WIN points, then immediately attach the decoded 6-letter Morse word written BACKWARDS (no spaces).',
+    passcode: '392ONORHC',
     hints: [
-      'Atbash flips each letter across the alphabet: K(11th) ↔ P(16th), Z ↔ A, I(9th) ↔ R(18th)... spells a classic time-travel word!',
-      'Don’t try to compute 3²⁰²⁶ on a calculator! Every positive multiple of 9 (including 3² = 9, 3³ = 27, 3²⁰²⁶) has the exact same digital root: 9.',
+      'Past Radio locked at 98.4 MHz (whole number = 98). Present UV rules set a WIN to 4 pts. Hold the UV Assembly Protocol to see how to combine them with the Morse audio.',
+      '98 × 4 = 392. The 6-letter Morse audio starts with C (-.-.) and H (....) — a Greek root word for Time. Write those 6 letters backwards right after 392.',
     ],
     points: 900,
     minPoints: 180,
@@ -441,7 +445,7 @@ export const DEFAULT_STATIONS: StationConfig[] = [
     decayPenalty: 110,
     wrongAnswerPenalty: 20,
     successFact:
-      'SINGULARITY CONQUERED! You have earned legendary status in the GUtech Debate Club TimeVerse.',
+      'TIMEVERSE META-VAULT CONQUERED! You mastered all three eras, decoded live Morse audio, and earned legendary Debate Club status.',
   },
 ];
 

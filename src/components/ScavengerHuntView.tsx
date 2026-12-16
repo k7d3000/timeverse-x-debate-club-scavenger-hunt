@@ -16,6 +16,7 @@ import {
 import { PastVHSGame } from './minigames/PastVHSGame';
 import { PresentBuzzerGame } from './minigames/PresentBuzzerGame';
 import { FutureQuantumGame } from './minigames/FutureQuantumGame';
+import { MorseAudioPlayer } from './MorseAudioPlayer';
 
 interface ScavengerHuntViewProps {
   team: TeamRecord;
@@ -686,6 +687,10 @@ export const ScavengerHuntView: React.FC<ScavengerHuntViewProps> = ({
                         >
                           {station.riddle}
                         </div>
+
+                        {station.morseAudioWord && !solved && (
+                          <MorseAudioPlayer word={station.morseAudioWord} />
+                        )}
 
                         {station.uvHiddenRule && !solved && (
                           <button

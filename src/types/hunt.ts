@@ -40,6 +40,8 @@ export interface StationConfig {
   /** Optional press-and-hold UV ink override that hides the true rule from static screenshots/AI */
   uvRuleLabel?: string;
   uvHiddenRule?: string;
+  /** Optional Web Audio Morse Code transmission word (audio only, never shown as text) */
+  morseAudioWord?: string;
   successFact: string;
 }
 

@@ -1775,6 +1775,58 @@ a {
   color: var(--text-muted);
 }
 
+/* Future 2099 Morse Code Audio Player */
+.morse-player-box {
+  padding: 13px 14px;
+  border-radius: 12px;
+  background: rgba(92, 225, 230, 0.06);
+  border: 1.5px solid rgba(92, 225, 230, 0.34);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition: border-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.morse-player-box.beeping {
+  border-color: #a5f3fc;
+  box-shadow: 0 0 22px rgba(92, 225, 230, 0.38);
+}
+
+.morse-player-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.morse-signal-led {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: rgba(92, 225, 230, 0.25);
+  border: 1px solid rgba(92, 225, 230, 0.5);
+  transition: background 0.06s ease, box-shadow 0.06s ease;
+}
+
+.morse-signal-led.lit {
+  background: #67e8f9;
+  box-shadow: 0 0 14px #67e8f9, 0 0 6px #ffffff;
+}
+
+.morse-progress-track {
+  height: 5px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.morse-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--future-color), var(--present-color));
+  transition: width 0.08s linear;
+}
+
 /* Future Quantum Matrix / Start Reactor Mini-Game */
 .orbital-rings-stage {
   position: relative;
